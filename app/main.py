@@ -105,7 +105,7 @@ def main():
     application.setStyleSheet(STYLE)
     settings = Settings.load()
     first_launch = settings.configure_automatic()
-    if not (args.smoke_test or args.ui_snapshot):
+    if not (args.smoke_test or args.ui_snapshot) and autostart.registry_startup_available():
         try:
             settings.autostart = autostart.is_enabled()
             settings.save()
