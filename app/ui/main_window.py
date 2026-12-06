@@ -157,10 +157,15 @@ class MainWindow(QMainWindow):
         self.units.setChecked(self.preferences.abbreviate_units)
         self.units.toggled.connect(self.save_text_options)
         grid.addWidget(toggle_tile("Unités abrégées", "250 grammes → 250 g", self.units), 1, 0)
+        startup_available = autostart.registry_startup_available()
         self.startup = Toggle("Lancer avec Windows")
-        self.startup.setChecked(self.preferences.autostart)
+        self.startup.setChecked(startup_available and self.preferences.autostart)
+        self.startup.setEnabled(startup_available)
         self.startup.toggled.connect(self.save_startup)
-        grid.addWidget(toggle_tile("Démarrage Windows", "À l’ouverture de session", self.startup), 1, 1)
+        startup_hint = (
+            "À l’ouverture de session" if startup_available else "Non proposé dans cette version"
+        )
+        grid.addWidget(toggle_tile("Démarrage Windows", startup_hint, self.startup), 1, 1)
         tile, box = selector("LANGUE DE DICTÉE")
         self.language = LanguageChoiceBox()
         self.language.setAccessibleName("Langue de dictée")
