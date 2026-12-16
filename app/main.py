@@ -308,7 +308,7 @@ def main():
                             "trigger_menu_saved": menu_saved,
                             "trigger_menu_transparent": menu_transparent,
                             "trigger_menu_compact": menu_compact,
-                            "caption_icons": len(window.caption_buttons) == 2
+                            "caption_icons": len(window.caption_buttons) == 3
                             and all(not button.text() for button in window.caption_buttons),
                             "dictionary_saved": dictionary_saved,
                             "dictionary_closed_without_saving": dictionary_closed_without_saving,

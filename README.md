@@ -1,22 +1,22 @@
 <div align="center">
 
-<img src="assets/voxcalibur-logo.png" width="340" alt="Voxcalibur — La parole est votre pouvoir.">
+<img src="assets/voxcalibur.png" width="116" alt="">
 
-# La parole est votre pouvoir.
+# Voxcalibur · Table Ronde
 
-**La dictée vocale locale pour Windows, prête à l’emploi.**
+**Dictez dans vos applications Windows, même hors connexion.**
 
-Parlez. Retrouvez vos mots dans votre application.<br>Le moteur et les modèles sont déjà inclus.
+Le moteur et les modèles sont inclus. Appuyez sur **Maj gauche**, parlez, puis appuyez à nouveau pour insérer le texte au curseur.
 
-<img src="docs/media/platform.svg" width="800" alt="Windows 10/11 x64 · Hors ligne · Moteur inclus · Version 1.2.0">
+<img src="docs/media/platform.svg" width="800" alt="Windows 10/11 x64 · Hors ligne · Moteur inclus · Version 1.3.0">
 
 [![Windows validation](https://github.com/jossmair/Voxcalibur/actions/workflows/ci.yml/badge.svg)](https://github.com/jossmair/Voxcalibur/actions/workflows/ci.yml)
 
 <br>
 
-<a href="https://github.com/jossmair/Voxcalibur/releases/download/v1.2.0/Voxcalibur-1.2.0-Installation.zip"><img src="docs/media/download-installer.svg" width="340" alt="Télécharger Voxcalibur 1.2.0 — Version installable, 1,89 Go"></a> <a href="https://github.com/jossmair/Voxcalibur/releases/download/v1.2.0/Voxcalibur-1.2.0-Portable.zip"><img src="docs/media/download-portable.svg" width="340" alt="Télécharger Voxcalibur 1.2.0 — Version portable, 1,87 Go"></a>
+<a href="https://github.com/jossmair/Voxcalibur/releases/download/v1.3.0/Voxcalibur-1.3.0-Installation.zip"><img src="docs/media/download-installer.svg" width="340" alt="Télécharger Voxcalibur 1.3.0 — Version installable, 1,89 Go"></a> <a href="https://github.com/jossmair/Voxcalibur/releases/download/v1.3.0/Voxcalibur-1.3.0-Portable.zip"><img src="docs/media/download-portable.svg" width="340" alt="Télécharger Voxcalibur 1.3.0 — Version portable, 1,87 Go"></a>
 
-[Voir la version 1.2.0](https://github.com/jossmair/Voxcalibur/releases/tag/v1.2.0) · [Guide d’utilisation](docs/UTILISATION.md) · [Nouveautés](docs/RELEASE-1.2.0.md)
+[Voir la version 1.3.0](https://github.com/jossmair/Voxcalibur/releases/tag/v1.3.0) · [Guide d’utilisation](docs/UTILISATION.md) · [Nouveautés](docs/RELEASE-1.3.0.md)
 
 </div>
 
@@ -27,10 +27,20 @@ Parlez. Retrouvez vos mots dans votre application.<br>Le moteur et les modèles 
 Placez le curseur là où vous voulez écrire, puis utilisez votre touche de dictée. Voxcalibur transforme votre voix en texte et le colle dans la fenêtre active.
 
 <p align="center">
-  <img src="docs/media/interface.png" width="820" alt="Interface réelle de Voxcalibur 1.2.0 : Dictée Locale, dictionnaire, raccourci, nombres, unités, démarrage, langue et accélération GPU.">
+  <img src="docs/media/interface.png" width="820" alt="Interface réelle de Voxcalibur 1.3.0 : Dictée Locale, dictionnaire, raccourci, nombres, unités, démarrage, langue et accélération GPU.">
 </p>
 
-<p align="center"><sub>Une seule fenêtre. Vos réglages à portée de main. Un petit orbe pour suivre la dictée.</sub></p>
+### Une interface à votre mesure
+
+Faites glisser un coin pour redimensionner la fenêtre. Dans **Préférences**, choisissez le français, l’anglais, l’espagnol ou l’italien indépendamment de la langue de dictée. Vous pouvez aussi épingler la fenêtre et régler la lumière du micro.
+
+<p align="center"><img src="docs/media/preferences.png" width="45%" alt="Les quatre langues et les options d’affichage"> <img src="docs/media/about.png" width="49%" alt="À propos de Voxcalibur Table Ronde"></p>
+
+### Votre dictionnaire personnel
+
+Ajoutez un nom propre, une ville ou un terme technique et indiquez ses variantes pour corriger les prochaines dictées.
+
+<p align="center"><img src="docs/media/dictionary.png" width="820" alt="Le dictionnaire de Voxcalibur et ses filtres"></p>
 
 ## Un moteur local. Des réglages utiles.
 
@@ -65,7 +75,7 @@ Placez le curseur là où vous voulez écrire, puis utilisez votre touche de dic
 </tr>
 </table>
 
-**Nouveau en 1.2.0 :** la case « Dictées courtes sans ponctuation » permet de retirer ou de conserver la ponctuation du moteur sur les dictées de moins de cinq mots.
+**Depuis la 1.2.0 :** la case « Dictées courtes sans ponctuation » permet de retirer ou de conserver la ponctuation du moteur sur les dictées de moins de cinq mots.
 
 ## Trois gestes pour écrire
 
@@ -82,18 +92,14 @@ Placez le curseur là où vous voulez écrire, puis utilisez votre touche de dic
 | Moteur et modèles | Inclus | Inclus |
 | Suite Ergonatus requise | Non | Non |
 | Taille de l’archive | 1,89 Go | 1,87 Go |
-| Téléchargement | [**Version installable**](https://github.com/jossmair/Voxcalibur/releases/download/v1.2.0/Voxcalibur-1.2.0-Installation.zip) | [**Version portable**](https://github.com/jossmair/Voxcalibur/releases/download/v1.2.0/Voxcalibur-1.2.0-Portable.zip) |
+| Téléchargement | [**Version installable**](https://github.com/jossmair/Voxcalibur/releases/download/v1.3.0/Voxcalibur-1.3.0-Installation.zip) | [**Version portable**](https://github.com/jossmair/Voxcalibur/releases/download/v1.3.0/Voxcalibur-1.3.0-Portable.zip) |
 
 **Décompressez entièrement l’archive avant de lancer le logiciel.** Pour l’installation, gardez les quatre fichiers ensemble. Pour la version portable, conservez les dossiers `_internal`, `models` et `runtimes` avec l’exécutable. Les préférences restent dans votre profil Windows dans les deux éditions.
 
 **Configuration :** Windows 10/11 x64, microphone autorisé dans Windows ; 16 Go de RAM conseillés. Python n’est pas nécessaire pour les versions compilées.
 
 <details>
-<summary><strong>Voir le dictionnaire et les langues</strong></summary>
-
-### Votre vocabulaire, au même endroit
-
-<img src="docs/media/dictionary.png" width="860" alt="Dictionnaire personnel Voxcalibur : noms, variantes et catégories.">
+<summary><strong>Choisir la langue de dictée</strong></summary>
 
 ### Une langue facile à retrouver
 
@@ -107,11 +113,11 @@ La palette de langues propose une recherche et une navigation au clavier. Parake
 
 ## Une version vérifiée
 
-<img src="docs/media/validation.svg" width="1152" alt="Version 1.2.0 : 294 tests automatisés réussis, transcription réelle CPU/CUDA et installation/désinstallation vérifiées.">
+<img src="docs/media/validation.svg" width="1152" alt="Version 1.3.0 : 294 tests automatisés réussis, transcription réelle CPU/CUDA et installation/désinstallation vérifiées.">
 
-Ces contrôles portent sur la **version 1.2.0**. La précision dépend de la voix, du bruit ambiant et des mots prononcés. Les essais de transcription réels ont été effectués sur CPU et CUDA ; Vulkan est inclus et sélectionné sur les configurations compatibles.
+Ces contrôles portent sur la **version 1.3.0**. La précision dépend de la voix, du bruit ambiant et des mots prononcés. Les essais de transcription réels ont été effectués sur CPU et CUDA ; Vulkan est inclus et sélectionné sur les configurations compatibles.
 
-[Validation continue](docs/CI.md) · [Rapports de validation](docs/validation/release.json) · [Empreintes SHA-256](https://github.com/jossmair/Voxcalibur/releases/download/v1.2.0/SHA256SUMS.txt) · [Historique des versions](https://github.com/jossmair/Voxcalibur/releases)
+[Validation continue](docs/CI.md) · [Rapports de validation](docs/validation/release.json) · [Empreintes SHA-256](https://github.com/jossmair/Voxcalibur/releases/download/v1.3.0/SHA256SUMS.txt) · [Historique des versions](https://github.com/jossmair/Voxcalibur/releases)
 
 ## Précision : une première mesure publique
 
@@ -136,7 +142,7 @@ Le WER est un taux d’erreur pondéré par les mots de référence : plus il es
 | Pour… | Ouvrir… |
 | :-- | :-- |
 | Installer, dicter et régler Voxcalibur | [Le guide d’utilisation](docs/UTILISATION.md) |
-| Découvrir les changements de la 1.2.0 | [Les notes de version](docs/RELEASE-1.2.0.md) |
+| Découvrir les changements de la 1.3.0 | [Les notes de version](docs/RELEASE-1.3.0.md) |
 | Comprendre l’application indépendante | [L’architecture](docs/ARCHITECTURE.md) |
 | Développer ou compiler | [Le guide de développement](docs/DEVELOPPEMENT.md) |
 | Signaler un problème ou proposer une idée | [Les tickets GitHub](https://github.com/jossmair/Voxcalibur/issues) |
@@ -152,6 +158,6 @@ Le **code est sous licence [MIT](LICENSE)**. Parakeet Ultra : Moondream/NVIDIA, 
 <div align="center">
 
 **Voxcalibur** · Dictée locale pour Windows<br>
-[Installer](https://github.com/jossmair/Voxcalibur/releases/download/v1.2.0/Voxcalibur-1.2.0-Installation.zip) · [Utiliser sans installation](https://github.com/jossmair/Voxcalibur/releases/download/v1.2.0/Voxcalibur-1.2.0-Portable.zip) · [Voir le code](https://github.com/jossmair/Voxcalibur)
+[Installer](https://github.com/jossmair/Voxcalibur/releases/download/v1.3.0/Voxcalibur-1.3.0-Installation.zip) · [Utiliser sans installation](https://github.com/jossmair/Voxcalibur/releases/download/v1.3.0/Voxcalibur-1.3.0-Portable.zip) · [Voir le code](https://github.com/jossmair/Voxcalibur)
 
 </div>

@@ -1,5 +1,14 @@
 # Bien démarrer avec Voxcalibur
 
+## Table Ronde · 1.3.0
+
+Dans le menu de gauche, ouvrez **Préférences**. Choisissez Français, English, Español ou Italiano puis **Enregistrer**. La langue du moteur se règle séparément dans **Langue de dictée**. Certains messages techniques restent en français.
+
+Pour redimensionner la fenêtre, faites glisser un de ses quatre coins. La fenêtre conserve ses proportions. Pour garder les commandes visibles devant un autre logiciel, cochez **Garder la fenêtre au premier plan**. La lumière du micro peut aussi être désactivée.
+
+![Préférences](media/preferences.png)
+
+
 [← Retour à la présentation](../README.md)
 
 ## Choisir une édition

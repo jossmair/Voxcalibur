@@ -42,12 +42,13 @@ class Toggle(QCheckBox):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
+        painter.scale(self.width()/48, self.height()/28)
         if not self.isEnabled():
             painter.setOpacity(.4)
         value = self._position
-        track = QLinearGradient(0, 0, self.width(), self.height())
-        track.setColorAt(0, QColor(34 + int(107 * value), 25 + int(58 * value), 19 + int(17 * value)))
-        track.setColorAt(1, QColor(24 + int(65 * value), 19 + int(26 * value), 15 + int(9 * value)))
+        track = QLinearGradient(0, 0, 48, 28)
+        track.setColorAt(0, QColor(34 + int(170 * value), 25 + int(58 * value), 19 + int(17 * value)))
+        track.setColorAt(1, QColor(24 + int(145 * value), 19 + int(52 * value), 15 + int(9 * value)))
         painter.setPen(QPen(QColor(98 + int(122 * value), 70 + int(91 * value), 46 + int(43 * value)), 1))
         painter.setBrush(track)
         painter.drawRoundedRect(QRectF(1.5, 3.5, 45, 21), 10.5, 10.5)

@@ -1,22 +1,35 @@
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPen
-from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QDialog, QHBoxLayout, QHeaderView,
-                               QPushButton, QStyledItemDelegate, QTableWidget, QTableWidgetItem, QVBoxLayout)
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QButtonGroup,
+    QDialog,
+    QHBoxLayout,
+    QHeaderView,
+    QPushButton,
+    QStyledItemDelegate,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+)
 
 from app.core.text_options import CATEGORY_LABELS, VOCABULARY_CATEGORIES, Vocabulary, normalize_vocabulary
 from app.ui.caption_button import CaptionButton
 from app.ui.preferences import ChoiceBox
-from app.ui.premium import Chrome, HudShell, label
+from app.ui.premium import Chrome, label
+from app.ui.interface import Library, translator
 
 
 class CategoryDelegate(QStyledItemDelegate):
     """Create the category selector only while editing a cell, even for large dictionaries."""
+
     def createEditor(self, parent, option, index):
+        t = self.parent().window().t
         editor = ChoiceBox(parent)
         editor.setAccessibleName("Catégorie du mot")
-        editor.addItem("À classer", "")
+        editor.addItem(t("À classer"), "")
         for identity, name in VOCABULARY_CATEGORIES:
-            editor.addItem(name, identity)
+            editor.addItem(t(name), identity)
         editor.activated.connect(lambda: self.commitData.emit(editor))
         return editor
 
@@ -25,7 +38,7 @@ class CategoryDelegate(QStyledItemDelegate):
 
     def setModelData(self, editor, model, index):
         identity = editor.currentData()
-        model.setData(index, CATEGORY_LABELS.get(identity, "À classer"), Qt.EditRole)
+        model.setData(index, editor.currentText(), Qt.EditRole)
         model.setData(index, identity, Qt.UserRole)
 
     def paint(self, painter, option, index):
@@ -41,7 +54,8 @@ class CategoryDelegate(QStyledItemDelegate):
 class VocabularyDialog(QDialog):
     def __init__(self, entries, parent=None, save_callback=None):
         super().__init__(parent, Qt.FramelessWindowHint)
-        self.setWindowTitle("Dictionnaire — Voxcalibur")
+        self.t = t = translator(getattr(getattr(parent, "preferences", None), "ui_language", "fr"))
+        self.setWindowTitle(t("Dictionnaire") + " — Voxcalibur")
         self.setAttribute(Qt.WA_TranslucentBackground)
         area = self.screen().availableGeometry()
         self.setMinimumSize(720, 400)
@@ -51,7 +65,7 @@ class VocabularyDialog(QDialog):
         self.active_category = ""
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
-        shell = HudShell()
+        shell = Library()
         outer.addWidget(shell)
         layout = QVBoxLayout(shell)
         layout.setContentsMargins(24, 18, 24, 22)
@@ -59,10 +73,10 @@ class VocabularyDialog(QDialog):
         chrome = Chrome()
         title = QHBoxLayout(chrome)
         title.setContentsMargins(0, 0, 0, 0)
-        title.addWidget(label("Dictionnaire", "PageTitle"))
+        title.addWidget(label(self.t("Dictionnaire"), "PageTitle"))
         title.addStretch()
         close = self.close_button = CaptionButton(close=True)
-        close.setAccessibleName("Fermer le dictionnaire")
+        close.setAccessibleName(self.t("Fermer le dictionnaire"))
         close.setToolTip(close.accessibleName())
         close.setAutoDefault(False)
         close.clicked.connect(self.reject)
@@ -73,7 +87,7 @@ class VocabularyDialog(QDialog):
         self.filter_group = QButtonGroup(self)
         self.filter_buttons = {}
         for identity, name in (("", "Tous"), *VOCABULARY_CATEGORIES):
-            button = QPushButton(name)
+            button = QPushButton(t(name))
             button.setObjectName("CategoryFilter")
             button.setCheckable(True)
             button.setChecked(not identity)
@@ -84,17 +98,23 @@ class VocabularyDialog(QDialog):
         filters.addStretch()
         layout.addLayout(filters)
         self.table = QTableWidget(0, 3)
-        self.table.setHorizontalHeaderLabels(["Mot ou nom correct", "Erreurs habituelles", "Catégorie"])
+        self.table.setHorizontalHeaderLabels(
+            [t("Mot ou nom correct"), t("Erreurs habituelles"), t("Catégorie")]
+        )
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Fixed)
         self.table.setColumnWidth(2, 168)
-        self.table.horizontalHeaderItem(1).setToolTip("Séparez les erreurs habituelles par des virgules.")
+        self.table.horizontalHeaderItem(1).setToolTip(t("Séparez les variantes par des virgules."))
         self.table.verticalHeader().hide()
         self.table.verticalHeader().setDefaultSectionSize(42)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setShowGrid(False)
         self.table.setAlternatingRowColors(True)
+        self.table.setStyleSheet(
+            "QTableWidget{background:rgba(15,9,5,142);alternate-background-color:rgba(40,23,11,205);color:#fff3dc} QTableWidget::item{background:rgba(18,10,5,140)} QTableWidget::item:selected{background:#804619} QLineEdit{background:#211006;color:white}"
+        )
+        self.table.viewport().setAutoFillBackground(False)
         self.table.setItemDelegateForColumn(2, CategoryDelegate(self.table))
         self.table.clicked.connect(self.edit_category)
         for entry in self.entries:
@@ -103,19 +123,24 @@ class VocabularyDialog(QDialog):
             self.add_row()
         self.table.itemChanged.connect(self.apply_filter)
         layout.addWidget(self.table, 1)
-        layout.addWidget(label("Erreurs habituelles : Pouzauge, Pousauges → Pouzauges. Séparez les variantes par des virgules.", "DictionaryHint"))
+        layout.addWidget(
+            label(
+                "Pouzauge, Pousauges → Pouzauges.  " + t("Séparez les variantes par des virgules."),
+                "DictionaryHint",
+            )
+        )
         self.notice = label("", "Notice")
         self.notice.hide()
         layout.addWidget(self.notice)
         actions = QHBoxLayout()
-        self.add_button = QPushButton("Ajouter un mot")
+        self.add_button = QPushButton(self.t("Ajouter un mot"))
         self.add_button.clicked.connect(lambda: self.add_row(edit=True))
         actions.addWidget(self.add_button)
-        remove = QPushButton("Supprimer")
+        remove = QPushButton(self.t("Supprimer"))
         remove.clicked.connect(self.remove_rows)
         actions.addWidget(remove)
         actions.addStretch()
-        save = QPushButton("Enregistrer")
+        save = QPushButton(self.t("Enregistrer"))
         save.setObjectName("Primary")
         save.clicked.connect(self.save_entries)
         actions.addWidget(save)
@@ -128,10 +153,10 @@ class VocabularyDialog(QDialog):
         self.table.insertRow(row)
         self.table.setItem(row, 0, QTableWidgetItem(name))
         self.table.setItem(row, 1, QTableWidgetItem(aliases))
-        category_item = QTableWidgetItem(CATEGORY_LABELS.get(category, "À classer"))
+        category_item = QTableWidgetItem(self.t(CATEGORY_LABELS.get(category, "À classer")))
         category_item.setData(Qt.UserRole, category)
         category_item.setForeground(QColor("#e4b17c"))
-        category_item.setToolTip("Cliquez pour choisir une catégorie.")
+        category_item.setToolTip(self.t("Cliquez pour choisir une catégorie."))
         self.table.setItem(row, 2, category_item)
         if first or self.active_category:
             self.apply_filter()
@@ -167,20 +192,27 @@ class VocabularyDialog(QDialog):
             name = self.table.item(row, 0).text().strip()
             aliases = self.table.item(row, 1).text().strip()
             if aliases and not name:
-                self.notice.setText("Indiquez le mot ou nom correct pour cette ligne.")
+                self.notice.setText(self.t("Indiquez le mot ou nom correct pour cette ligne."))
                 self.notice.show()
                 return
             if name:
-                entry = {"name": name, "aliases": [part.strip() for part in aliases.split(",") if part.strip()],
-                         "category": self.table.item(row, 2).data(Qt.UserRole)}
+                entry = {
+                    "name": name,
+                    "aliases": [part.strip() for part in aliases.split(",") if part.strip()],
+                    "category": self.table.item(row, 2).data(Qt.UserRole),
+                }
                 entries.append(entry)
         entries = normalize_vocabulary(entries)
         if Vocabulary(entries).ambiguous:
-            self.notice.setText("Une même erreur correspond à plusieurs mots. Modifiez les lignes concernées.")
+            self.notice.setText(
+                self.t("Une même erreur correspond à plusieurs mots. Modifiez les lignes concernées.")
+            )
             self.notice.show()
             return
         if self.save_callback is not None and not self.save_callback(entries):
-            self.notice.setText("Enregistrement impossible. Vos modifications restent ici ; réessayez.")
+            self.notice.setText(
+                self.t("Enregistrement impossible. Vos modifications restent ici ; réessayez.")
+            )
             self.notice.show()
             return
         self.entries = entries

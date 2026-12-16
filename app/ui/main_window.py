@@ -2,24 +2,17 @@
 
 from dataclasses import replace
 from PySide6.QtCore import Qt, Signal, QTimer
-from PySide6.QtWidgets import (
-    QFrame,
-    QGridLayout,
-    QHBoxLayout,
-    QMainWindow,
-    QScrollArea,
-    QVBoxLayout,
-    QWidget,
-)
-
+from PySide6.QtWidgets import QMainWindow, QWidget
+from app.ui.round_table import RoundTable
+from app.ui.interface import Options, translator
 from app.core import autostart
 from app.core.hotkeys import TRIGGER_KEYS, trigger_spec
-from app.ui.premium import Chrome, HeroArtwork, HudShell, VoiceOrb, label
-from app.ui.preferences import DictionaryButton, PreferencesCard, Toggle, ChoiceBox
+from app.ui.premium import label
+from app.ui.preferences import Toggle, ChoiceBox
 from app.core.languages import LANGUAGES
 from app.ui.key_picker import TriggerChoiceBox
 from app.ui.language_picker import LanguageChoiceBox
-from app.ui.caption_button import CaptionButton
+from app.ui.about_dialog import AboutDialog
 from app.ui.vocabulary_dialog import VocabularyDialog
 
 
@@ -35,112 +28,24 @@ class MainWindow(QMainWindow):
         self.setWindowFlag(Qt.FramelessWindowHint)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAutoFillBackground(False)
-        self.setMinimumSize(600, 480)
+        scene = RoundTable(self)
+        self.setCentralWidget(scene)
+        self.setMinimumSize(780, 585)
         area = self.screen().availableGeometry()
-        self.resize(min(760, area.width() - 32), min(720, area.height() - 32))
-
-        shell = HudShell()
-        outer = QVBoxLayout(shell)
-        outer.setContentsMargins(1, 1, 1, 1)
-        outer.setSpacing(0)
-        chrome = Chrome()
-        bar = QHBoxLayout(chrome)
-        bar.setContentsMargins(24, 16, 18, 10)
-        bar.addWidget(label("VOXCALIBUR", "Brand"))
-        bar.addStretch()
-        self.caption_buttons = []
-        for close, action in ((False, self.showMinimized), (True, self.hide)):
-            button = CaptionButton(close)
-            button.clicked.connect(action)
-            bar.addWidget(button)
-            self.caption_buttons.append(button)
-        outer.addWidget(chrome)
-
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.viewport().setAutoFillBackground(False)
-        content = QWidget()
-        layout = QVBoxLayout(content)
-        layout.setContentsMargins(24, 0, 24, 18)
-        layout.setSpacing(10)
-        hero = self.hero = HeroArtwork()
-        hero.setFixedHeight(110)
-        hero_layout = QVBoxLayout(hero)
-        hero_layout.setContentsMargins(0, 6, 0, 6)
-        hero_layout.addStretch()
-        headline = label('Dictée<br><span style="color:#ffad63">Locale</span>', "HeroTitle")
-        headline.setMaximumWidth(330)
-        hero_layout.addWidget(headline)
-        hero_layout.addStretch()
-        layout.addWidget(hero)
-
-        status_card = QFrame()
-        status_card.setObjectName("StatusCard")
-        status_layout = QHBoxLayout(status_card)
-        status_layout.setContentsMargins(16, 8, 22, 8)
-        self.orb = VoiceOrb(60)
-        status_layout.addWidget(self.orb)
-        words = QVBoxLayout()
-        words.setSpacing(5)
+        width = min(1240, area.width() - 24, (area.height() - 30) * 4 // 3)
+        self.resize(width, width * 3 // 4)
+        self.preferences_panel = QWidget(scene)
         self.status = label("Chargement…", "PageTitle")
         self.detail = label("Initialisation du moteur.", "Subtitle")
-        words.addWidget(self.status)
-        words.addWidget(self.detail)
-        status_layout.addLayout(words, 1)
-        layout.addWidget(status_card)
         self.notice = label("", "Notice")
+        self.notice.setWordWrap(True)
         self.notice.hide()
-        layout.addWidget(self.notice)
-
-        self.preferences_panel = PreferencesCard()
-        card = QVBoxLayout(self.preferences_panel)
-        card.setContentsMargins(18, 14, 18, 18)
-        card.setSpacing(12)
-        header = QHBoxLayout()
-        header.addWidget(label("Préférences", "PreferencesTitle"))
-        header.addStretch()
-        self.dictionary_button = DictionaryButton()
-        self.dictionary_button.clicked.connect(self.edit_vocabulary)
-        header.addWidget(self.dictionary_button)
-        card.addLayout(header)
-        grid = QGridLayout()
-        grid.setSpacing(12)
-        grid.setColumnStretch(0, 1)
-        grid.setColumnStretch(1, 1)
-
-        def selector(title):
-            tile = QFrame()
-            tile.setObjectName("PreferenceTile")
-            box = QVBoxLayout(tile)
-            box.setContentsMargins(13, 10, 13, 12)
-            box.setSpacing(7)
-            box.addWidget(label(title, "PreferenceCaption"))
-            return tile, box
-
-        tile, box = selector("TOUCHE DE DÉCLENCHEMENT")
         self.trigger_key = TriggerChoiceBox()
         self.trigger_key.setAccessibleName("Touche de déclenchement")
         for identity, name, vk in TRIGGER_KEYS:
             self.trigger_key.addItem(name, identity)
         self.trigger_key.setCurrentIndex(max(0, self.trigger_key.findData(self.preferences.trigger_key)))
         self.trigger_key.currentIndexChanged.connect(self.save_trigger)
-        box.addWidget(self.trigger_key)
-        grid.addWidget(tile, 0, 0)
-
-        def toggle_tile(title, example, toggle):
-            tile = QFrame()
-            tile.setObjectName("PreferenceTile")
-            row = QHBoxLayout(tile)
-            row.setContentsMargins(13, 12, 13, 12)
-            text = QVBoxLayout()
-            text.setSpacing(4)
-            text.addWidget(label(title, "PreferenceName"))
-            text.addWidget(example if isinstance(example, QWidget) else label(example, "PreferenceHint"))
-            row.addLayout(text, 1)
-            row.addWidget(toggle)
-            return tile
-
-        tile, box = selector("ÉCRITURE DES NOMBRES")
         self.number_style = ChoiceBox()
         self.number_style.setAccessibleName("Écriture des nombres")
         for name, identity in (
@@ -151,66 +56,108 @@ class MainWindow(QMainWindow):
             self.number_style.addItem(name, identity)
         self.number_style.setCurrentIndex(max(0, self.number_style.findData(self.preferences.number_style)))
         self.number_style.currentIndexChanged.connect(self.save_text_options)
-        box.addWidget(self.number_style)
-        grid.addWidget(tile, 0, 1)
         self.units = Toggle("Abréger les unités")
         self.units.setChecked(self.preferences.abbreviate_units)
         self.units.toggled.connect(self.save_text_options)
-        grid.addWidget(toggle_tile("Unités abrégées", "250 grammes → 250 g", self.units), 1, 0)
         self.startup = Toggle("Lancer avec Windows")
         self.startup.setChecked(self.preferences.autostart)
         self.startup.toggled.connect(self.save_startup)
-        grid.addWidget(toggle_tile("Démarrage Windows", "À l’ouverture de session", self.startup), 1, 1)
-        tile, box = selector("LANGUE DE DICTÉE")
         self.language = LanguageChoiceBox()
         self.language.setAccessibleName("Langue de dictée")
         for code, name in LANGUAGES:
             self.language.addItem(name, code)
         self.language.setCurrentIndex(max(0, self.language.findData(self.preferences.language)))
         self.language.currentIndexChanged.connect(self.save_engine_options)
-        box.addWidget(self.language)
         hint = label("Reconnaissance automatique par Parakeet", "PreferenceHint")
         hint.setToolTip(
             "Le modèle Ultra détecte la langue dans l’audio ; ce choix ne force pas son décodage."
         )
         self.language.setToolTip(hint.toolTip())
         hint.deleteLater()
-        grid.addWidget(tile, 2, 0)
         self.gpu = Toggle("Booster avec la carte graphique")
         self.gpu.setChecked(self.preferences.acceleration != "cpu")
         self.gpu.toggled.connect(self.save_engine_options)
-        self.gpu_hint = label("", "PreferenceHint")
-        self.gpu_hint.hide()
-        grid.addWidget(toggle_tile("Booster avec la carte graphique", self.gpu_hint, self.gpu), 2, 1)
         self.short_punctuation = Toggle("Supprimer la ponctuation des dictées de moins de cinq mots")
         self.short_punctuation.setChecked(self.preferences.short_dictation_unpunctuated)
         self.short_punctuation.setToolTip(
             "Coché : supprime la ponctuation de phrase pour 1 à 4 mots. Décoché : conserve la ponctuation du moteur. Décimales, heures et liens sont préservés."
         )
         self.short_punctuation.toggled.connect(self.save_text_options)
-        grid.addWidget(
-            toggle_tile("Dictées courtes sans ponctuation", "Moins de 5 mots", self.short_punctuation),
-            3,
-            0,
-            1,
-            2,
-        )
         self.hardware_timer = QTimer(self)
         self.hardware_timer.setInterval(300)
         self.hardware_timer.timeout.connect(self.refresh_gpu)
         self.hardware_timer.start()
         self.refresh_gpu()
-        card.addLayout(grid)
-        layout.addWidget(self.preferences_panel)
-        layout.addStretch()
-        scroll.setWidget(content)
-        outer.addWidget(scroll, 1)
-        self.setCentralWidget(shell)
+        self.setWindowFlag(Qt.WindowStaysOnTopHint, self.preferences.always_on_top)
+        scene.bind(self)
+        self.translate_ui()
         controller.status.connect(self.set_state)
-        controller.status.connect(self.orb.set_state)
-        controller.status.connect(self.hero.core.set_state)
-        controller.level.connect(self.orb.set_level)
-        controller.level.connect(self.hero.core.set_level)
+        controller.level.connect(scene.set_level)
+
+    def edit_preferences(self):
+        dialog = Options(self)
+        if not dialog.exec():
+            return
+        candidate = replace(
+            self.preferences,
+            ui_language=dialog.code,
+            mic_glow=dialog.glow.isChecked(),
+            always_on_top=dialog.pin.isChecked(),
+        )
+        try:
+            candidate.save()
+        except OSError:
+            self.show_error(self.t("Enregistrement impossible. Vos modifications restent ici ; réessayez."))
+            return
+        changed = candidate.always_on_top != self.preferences.always_on_top
+        self.preferences = candidate
+        for key in ("ui_language", "always_on_top", "mic_glow"):
+            setattr(self.controller.settings, key, getattr(candidate, key))
+        if changed:
+            self.setWindowFlag(Qt.WindowStaysOnTopHint, candidate.always_on_top)
+            self.show()
+        self.translate_ui()
+
+    def translate_ui(self):
+        from PySide6.QtCore import QLocale
+
+        self.t = t = translator(self.preferences.ui_language)
+        for i, name in enumerate(("Sortie du moteur", "En chiffres", "En lettres")):
+            self.number_style.setItemText(i, t(name))
+        for i, (_, name, _) in enumerate(TRIGGER_KEYS):
+            self.trigger_key.setItemText(i, t(name))
+        for i, (code, name) in enumerate(LANGUAGES):
+            self.language.setItemText(
+                i,
+                name
+                if self.preferences.ui_language == "fr"
+                else t(name)
+                if code == "auto"
+                else QLocale(code).nativeLanguageName().capitalize(),
+            )
+        for control in (self.language, self.trigger_key):
+            if control.popup is not None:
+                control.popup.deleteLater()
+                control.popup = None
+        for button, name in self.centralWidget().actions_ui:
+            button.setAccessibleName(t(name))
+            button.setToolTip(t(name))
+        self.set_state(self.state_name)
+
+    def toggle_size(self):
+        previous = getattr(self, "_normal_rect", None)
+        if previous is not None:
+            self.setGeometry(previous)
+            self._normal_rect = None
+            return
+        self._normal_rect = self.geometry()
+        area = self.screen().availableGeometry()
+        width = min(area.width(), area.height() * 4 // 3)
+        self.resize(width, width * 3 // 4)
+        self.move(area.center() - self.rect().center())
+
+    def about(self):
+        AboutDialog(self).exec()
 
     def refresh_gpu(self):
         hardware = self.controller.hardware
@@ -229,7 +176,6 @@ class MainWindow(QMainWindow):
         self.gpu.setChecked(compatible and self.preferences.acceleration != "cpu")
         self.gpu.blockSignals(False)
         self.gpu.setEnabled(compatible)
-        self.gpu_hint.setText("")
         self.gpu.setToolTip("Utilise CUDA ou Vulkan si compatible, sinon le processeur.")
         self.hardware_timer.stop()
 
@@ -256,22 +202,24 @@ class MainWindow(QMainWindow):
 
     def set_state(self, state):
         self.state_name = state
-        key = trigger_spec(self.preferences.trigger_key)[1]
+        key = self.t(trigger_spec(self.preferences.trigger_key)[1])
         title, description = {
-            "Prêt": ("Prêt", f"{key} pour parler."),
+            "Prêt": ("Prêt", self.t("{} pour parler.").format(key)),
             "Préparation…": ("Chargement…", "Initialisation du moteur."),
-            "Écoute…": ("Écoute…", f"{key} pour arrêter."),
+            "Écoute…": ("Écoute…", self.t("{} pour arrêter.").format(key)),
             "Traitement…": ("Transcription…", ""),
-            "Erreur": ("Erreur", f"Réessayez avec {key}."),
+            "Erreur": ("Erreur", self.t("Réessayez avec {}.").format(key)),
             "Fermé": ("Fermé", "Microphone fermé."),
         }.get(state, (state, ""))
-        self.status.setText(title)
-        self.detail.setText(description)
+        self.centralWidget().update()
+        self.status.setText(self.t(title))
+        self.detail.setText(self.t(description))
         if state == "Écoute…":
             self.notice.hide()
 
     def show_error(self, message):
         self.notice.setText(message)
+        self.notice.setToolTip(message)
         self.notice.show()
 
     def edit_vocabulary(self):

@@ -38,6 +38,9 @@ class Settings:
     engine: str = "parakeet"
     acceleration: str = "auto"
     microphone: int | None = None
+    ui_language: str = "fr"
+    mic_glow: bool = True
+    always_on_top: bool = False
     language: str = "fr-FR"
     hotkey: str = "single"
     trigger_key: str = "shift_left"
@@ -147,6 +150,8 @@ class Settings:
         result.engine = "parakeet"
         from app.core.languages import LANGUAGE_CODES
 
+        if result.ui_language not in {"fr","en","es","it"}:
+            result.ui_language="fr"
         if result.language not in LANGUAGE_CODES:
             result.language = "fr-FR"
         if result.acceleration not in {"auto", "cpu", "gpu"}:
