@@ -79,7 +79,7 @@ class Settings:
         self.progressive, self.punctuation = False, True
         self.notifications = False
         self.capitals, self.typography, self.voice_commands = False, False, False
-        self.hub_visible, self.hub_auto, self.hub_compact = True, True, False
+        self.hub_auto, self.hub_compact = True, False
         self.hub_position = None
         self.vad_threshold, self.silence_ms, self.segment_seconds = 0.5, 360, 30
         self.setup_done, self.experience_revision = True, 7

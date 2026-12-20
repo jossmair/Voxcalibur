@@ -8,19 +8,10 @@ import sys
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
-from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import QApplication
 from app.ui.premium import STYLE
-from app.ui.retained_action import RetainedTextAction
-from app.ui.tray_menu import TrayMenu, menu_icon
-
-
-class Controller(QObject):
-    retained_changed = Signal(str)
-
-    def request(self, command):
-        self.command = command
+from app.ui.tray_menu import TrayMenu
 
 
 app = QApplication([])
@@ -29,14 +20,9 @@ if not QFontDatabase.families():
         QFontDatabase.addApplicationFont(str(Path(os.environ["SystemRoot"]) / "Fonts" / name))
 app.setStyle("Fusion")
 app.setStyleSheet(STYLE)
-controller = Controller()
 menu = TrayMenu()
 menu.add_command("Ouvrir Voxcalibur", "open", lambda: None)
-hub = menu.add_command("Afficher le hub", "hub", lambda: None)
-retained = RetainedTextAction(controller, menu)
-retained.setIcon(menu_icon("copy"))
-retained.setIconVisibleInMenu(True)
-menu.addAction(retained)
+hub = menu.add_command("Masquer l’orbe", "hub", lambda: None)
 menu.addSeparator()
 menu.add_command("Quitter Voxcalibur", "quit", lambda: None)
 menu.show()
@@ -44,12 +30,6 @@ app.processEvents()
 menu.setActiveAction(hub)
 destination = root / "docs/validation/tray-menu.png"
 assert menu.grab().save(str(destination))
-controller.retained_changed.emit("Texte conservé")
-assert retained.isEnabled()
-retained.trigger()
-assert app.clipboard().text() == "Texte conservé"
-assert not retained.isEnabled()
-assert controller.command == "clear_retained"
 assert menu.grab().toImage().pixelColor(0, 0).alpha() == 0
 menu.close()
 print(f"Menu vérifié : {destination}")

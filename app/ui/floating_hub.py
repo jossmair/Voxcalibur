@@ -62,7 +62,7 @@ class FloatingHub(QWidget):
 
     def apply_settings(self):
         self.resize_for_state(animated=False)
-        self.setVisible(self.settings.hub_visible or self.state == "Écoute…")
+        self.setVisible(self.settings.hub_visible and self.state != "Fermé")
         self.clamp_to_screen()
         self.update()
 
@@ -122,7 +122,7 @@ class FloatingHub(QWidget):
         if state == "Fermé":
             self.timer.stop()
             self.hide()
-        elif self.settings.hub_visible or state in ("Écoute…", "Préparation…", "Traitement…"):
+        elif self.settings.hub_visible:
             self.reveal()
             self.timer.start(16 if state == "Écoute…" else 40)
         else:
@@ -200,7 +200,7 @@ class FloatingHub(QWidget):
         clip.addRoundedRect(body, 16, 16)
         painter.setClipPath(clip)
         draw_artwork(painter, "surface-hub-v1.png", QRectF(4, 4, self.width() - 8, self.height() - 9),
-                     opacity=.5)
+                     opacity=.18)
         if pulse > .01:
             sweep = QLinearGradient(0, 0, self.width(), 0)
             center_stop = min(.92, max(.08, age / .6))
@@ -209,6 +209,9 @@ class FloatingHub(QWidget):
             sweep.setColorAt(min(1., center_stop + .08), QColor(255, 190, 90, 0))
             painter.fillRect(body, sweep)
         painter.restore()
+        painter.setBrush(Qt.NoBrush)
+        painter.setPen(QPen(QColor("#f4b65f" if self.state == "Écoute…" else "#a17c51"), 1))
+        painter.drawRoundedRect(body.adjusted(.5,.5,-.5,-.5), 15.5, 15.5)
         active = self.state == "Écoute…"
         center, radius = QPointF(25 + (self.width() / 2 - 25) * (1 - unfold), 21), 17 + 1.2 * pulse
         self.draw_orb(painter, center, radius, min(1., self.display_level + .35 * pulse))
@@ -216,30 +219,28 @@ class FloatingHub(QWidget):
             painter.setBrush(Qt.NoBrush)
             painter.setPen(QPen(QColor(255, 211, 133, int(180 * pulse)), 1.4))
             painter.drawEllipse(center, 17 + 3 * age / .6, 17 + 3 * age / .6)
-        if active and self.display_level > .06:
-            painter.setPen(Qt.NoPen)
-            for i in range(15):
-                angle = i * math.tau / 15 + self.phase * .35
-                orbit = radius * (.85 + .12 * math.sin(self.phase + i))
-                painter.setBrush(QColor(255, 191, 110, int(210 * self.display_level)))
-                point = center + QPointF(math.cos(angle) * orbit, math.sin(angle) * orbit)
-                painter.drawEllipse(point, 1 + self.display_level, 1 + self.display_level)
         start = center.x() + 26
         painter.save()
         painter.setClipPath(clip)
         painter.setOpacity(unfold)
         if active or self.state == "Prêt":
             wave = QLinearGradient(start, 0, self.width() - 22, 0)
-            wave.setColorAt(0, QColor("#8a512e"))
+            wave.setColorAt(0, QColor("#f2a64e"))
             wave.setColorAt(.5, QColor("#fff0ce"))
             wave.setColorAt(1, QColor("#cf8c47"))
-            painter.setPen(QPen(wave, 2, Qt.SolidLine, Qt.RoundCap))
-            heights = wave_heights(self.display_level, self.phase, 32 if active else 24)
+            painter.setPen(QPen(wave, 2.6, Qt.SolidLine, Qt.RoundCap))
+            heights = wave_heights(self.display_level, self.phase, 21 if active else 16)
             for i, height in enumerate(heights):
                 x = start + i * ((self.width() - start - 23) / (len(heights) - 1))
-                height = min(19, height * .48)
+                height = min(22, max(1.2, height * .66))
                 painter.drawLine(QPointF(x, 21 - height / 2), QPointF(x, 21 + height / 2))
-        elif self.state in ("Préparation…", "Traitement…"):
+        elif self.state == "Préparation…":
+            painter.setPen(Qt.NoPen)
+            for i in range(3):
+                strength = (1 + math.sin(self.phase*3 - i*1.1))/2
+                painter.setBrush(QColor(255,215,151,90+int(165*strength)))
+                painter.drawEllipse(QPointF(start+38+i*11,21),2.3,2.3)
+        elif self.state == "Traitement…":
             # One uninterrupted beam, with a smooth shuttle of warm light.
             # This is indeterminate activity; microphone bars remain for speech.
             end = self.width() - 23

@@ -2,11 +2,13 @@
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QMenu
+from PySide6.QtGui import QPainterPath
+from app.ui.premium import asset
 
 
 def menu_icon(name):
     icon = QIcon()
-    for mode, color in ((QIcon.Normal, "#e7ad79"), (QIcon.Disabled, "#766b62")):
+    for mode, color in ((QIcon.Normal, "#ffca78"), (QIcon.Disabled, "#766b62")):
         image = QPixmap(40, 40)
         image.setDevicePixelRatio(2)
         image.fill(Qt.transparent)
@@ -40,10 +42,11 @@ class TrayMenu(QMenu):
         self.setObjectName("TrayMenu")
         self.setWindowFlag(Qt.FramelessWindowHint, True)
         self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setMinimumWidth(280)
+        self.setMinimumWidth(294)
+        self.backdrop = QPixmap(str(asset("about.png")))
         self.setStyleSheet("""
             QMenu#TrayMenu {
-                background: transparent; border: none; padding: 8px;
+                background: transparent; border: none; padding: 12px;
                 color: #f5e9df; font: 10pt 'Segoe UI';
             }
             QMenu#TrayMenu::item {
@@ -51,10 +54,10 @@ class TrayMenu(QMenu):
                 border: none; border-radius: 7px;
                 background: transparent; color: #f5e9df;
             }
-            QMenu#TrayMenu::item:selected { background: #493326; color: #ffe2c7; }
-            QMenu#TrayMenu::item:disabled { color: #918379; }
+            QMenu#TrayMenu::item:selected { background: rgba(135,78,22,165); color: #ffe2c7; }
+            QMenu#TrayMenu::item:disabled { color: #c0ab92; }
             QMenu#TrayMenu::separator {
-                height: 1px; background: #49382d; margin: 6px 12px;
+                height: 1px; background: #986839; margin: 6px 12px;
             }
             QMenu#TrayMenu::icon { padding-left: 10px; }
         """)
@@ -69,11 +72,22 @@ class TrayMenu(QMenu):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
         panel = QRectF(self.rect()).adjusted(.5, .5, -.5, -.5)
-        background = QLinearGradient(0, 0, 0, self.height())
-        background.setColorAt(0, QColor("#261f1a"))
-        background.setColorAt(1, QColor("#1c1815"))
-        painter.setBrush(background)
-        painter.setPen(QPen(QColor("#65503e"), 1))
-        painter.drawRoundedRect(panel, 12, 12)
+        path = QPainterPath()
+        path.addRoundedRect(panel, 13, 13)
+        painter.setClipPath(path)
+        painter.setRenderHint(QPainter.SmoothPixmapTransform)
+        painter.save()
+        painter.translate(self.width(), 0)
+        painter.scale(-1, 1)
+        painter.drawPixmap(self.rect(), self.backdrop)
+        painter.restore()
+        veil = QLinearGradient(0, 0, self.width(), 0)
+        veil.setColorAt(0, QColor(18, 11, 6, 185))
+        veil.setColorAt(.62, QColor(20, 12, 6, 214))
+        veil.setColorAt(1, QColor(19, 10, 4, 97))
+        painter.fillPath(path, veil)
+        painter.setClipping(False)
+        painter.setPen(QPen(QColor("#c48d49"), 1))
+        painter.drawPath(path)
         painter.end()
         super().paintEvent(event)

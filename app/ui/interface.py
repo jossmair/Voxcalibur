@@ -17,7 +17,9 @@ from app.ui.premium import asset, Chrome
 from app.ui.caption_button import CaptionButton
 
 LANGS = {"fr": "Français", "en": "English", "es": "Español", "it": "Italiano"}
-ROWS = """Dictée locale|Local dictation|Dictado local|Dettatura locale
+ROWS = """Masquer l’orbe|Hide orb|Ocultar orbe|Nascondi sfera
+Afficher l’orbe|Show orb|Mostrar orbe|Mostra sfera
+Dictée locale|Local dictation|Dictado local|Dettatura locale
 Dictionnaire|Dictionary|Diccionario|Dizionario
 Préférences|Preferences|Preferencias|Preferenze
 À propos|About|Acerca de|Informazioni
@@ -30,7 +32,7 @@ Langue de dictée|Dictation language|Idioma del dictado|Lingua di dettatura
 Booster avec la carte graphique|GPU acceleration|Aceleración gráfica|Accelerazione GPU
 Dictées courtes sans ponctuation|No punctuation for short dictations|Dictados breves sin puntuación|Dettature brevi senza punteggiatura
 Moins de 5 mots|Fewer than 5 words|Menos de 5 palabras|Meno di 5 parole
-Sortie du moteur|Original output|Salida original|Testo originale
+Tel que dicté|As dictated|Tal como se dicta|Come dettato
 En chiffres|Digits|En cifras|In cifre
 En lettres|Words|En letras|In lettere
 Auto détection|Auto detect|Detección automática|Automatico
@@ -84,9 +86,10 @@ def translator(lang):
     return lambda key: TEXT.get(lang, TEXT["fr"]).get(key, key)
 
 
-class Library(QWidget):
-    def __init__(self):
+class Library(Chrome):
+    def __init__(self, dictionary=False):
         super().__init__()
+        self.dictionary = dictionary
         self.art = QPixmap(str(asset("library.png")))
 
     def paintEvent(self, event):
@@ -97,6 +100,8 @@ class Library(QWidget):
         p.setClipPath(path)
         p.drawPixmap(self.rect(), self.art)
         p.fillRect(self.rect(), QColor(12, 6, 2, 70))
+        if self.dictionary:
+            p.fillRect(self.rect().adjusted(12, 12, -12, -12), QColor(15, 10, 7, 86))
         p.setPen(QPen(QColor("#c38b44"), 2))
         p.drawPath(path)
 
@@ -254,13 +259,24 @@ def localized_surface(art, t=None):
     restore(513, 305, 280, 80)
     for x, y in ((750, 683), (1295, 683), (1300, 790), (1294, 903)):
         restore(x - 5, y - 4, 82, 50)
-    if t is None:
-        p.end()
-        return surface
+    from PySide6.QtGui import QRadialGradient
+
+    def shade_text(x,y,radius):
+        shade = QRadialGradient(x,y,radius)
+        shade.setColorAt(0,QColor(6,3,1,72))
+        shade.setColorAt(1,Qt.transparent)
+        p.fillRect(x-radius,y-radius,radius*2,radius*2,shade)
+
+    shade_text(710,350,230)
+    french = t is None
+    if french:
+        t = translator("fr")
 
     def line(key, x, y, width, height, size, serif=False):
         rect = QRect(x, y, width, height)
         restore(x, y, width, height)
+        if size == 19:
+            shade_text(x+100,y+15,145)
         font = QFont("Georgia" if serif else "Segoe UI")
         text = t(key)
         if size == 16:
@@ -270,26 +286,27 @@ def localized_surface(art, t=None):
             size -= 1
             font.setPixelSize(size)
         p.setFont(font)
-        p.setPen(QColor("#ffe3b2" if size <= 16 else "#fff1d9"))
+        p.setPen(QColor("#ffe3b2" if size <= 16 else "#fffaf0"))
         p.drawText(rect, Qt.AlignLeft | Qt.AlignVCenter, text)
 
-    line("Dictée locale", 310, 178, 338, 64, 48, True)
-    for key, y in zip(("Dictée locale", "Dictionnaire", "Préférences", "À propos"), (260, 327, 390, 485)):
-        line(key, 91, y, 147, 36, 20)
-    line("Préférences", 384, 457, 217, 50, 34, True)
-    line("Dictionnaire", 1193, 468, 151, 35, 22, True)
-    for key, x, y, width in [
-        ("Touche de déclenchement", 416, 541, 390),
-        ("Écriture des nombres", 966, 541, 380),
-        ("Unités abrégées", 416, 668, 316),
-        ("Démarrage Windows", 966, 668, 315),
-        ("Langue de dictée", 416, 768, 390),
-        ("Booster avec la carte graphique", 960, 784, 330),
-        ("Dictées courtes sans ponctuation", 416, 893, 520),
-    ]:
-        line(key, x, y, width, 30, 16)
+    if not french:
+        line("Dictée locale", 310, 178, 338, 64, 48, True)
+        for key, y in zip(("Dictée locale", "Dictionnaire", "Préférences", "À propos"), (260, 327, 390, 485)):
+            line(key, 91, y, 147, 36, 20)
+        line("Préférences", 384, 457, 217, 50, 34, True)
+        line("Dictionnaire", 1193, 468, 151, 35, 22, True)
+        for key, x, y, width in [
+            ("Touche de déclenchement", 416, 541, 390),
+            ("Écriture des nombres", 966, 541, 380),
+            ("Unités abrégées", 416, 668, 316),
+            ("Démarrage Windows", 966, 668, 315),
+            ("Langue de dictée", 416, 768, 390),
+            ("Booster avec la carte graphique", 960, 784, 330),
+            ("Dictées courtes sans ponctuation", 416, 893, 520),
+        ]:
+            line(key, x, y, width, 30, 16)
     line("À l’ouverture de session", 967, 698, 305, 33, 19)
     line("Moins de 5 mots", 416, 923, 280, 29, 19)
-    line("250 g", 416, 698, 300, 33, 19)
+    line("250 grammes → 250 g" if french else "250 g", 416, 698, 300, 33, 19)
     p.end()
     return surface

@@ -8,7 +8,8 @@ from app.ui.interface import Options, translator
 from app.core import autostart
 from app.core.hotkeys import TRIGGER_KEYS, trigger_spec
 from app.ui.premium import label
-from app.ui.preferences import Toggle, ChoiceBox
+from app.ui.preferences import Toggle
+from app.ui.number_picker import NumberChoice
 from app.core.languages import LANGUAGES
 from app.ui.key_picker import TriggerChoiceBox
 from app.ui.language_picker import LanguageChoiceBox
@@ -46,10 +47,10 @@ class MainWindow(QMainWindow):
             self.trigger_key.addItem(name, identity)
         self.trigger_key.setCurrentIndex(max(0, self.trigger_key.findData(self.preferences.trigger_key)))
         self.trigger_key.currentIndexChanged.connect(self.save_trigger)
-        self.number_style = ChoiceBox()
+        self.number_style = NumberChoice()
         self.number_style.setAccessibleName("Écriture des nombres")
         for name, identity in (
-            ("Sortie du moteur", "original"),
+            ("Tel que dicté", "original"),
             ("En chiffres", "digits"),
             ("En lettres", "words"),
         ):
@@ -122,7 +123,7 @@ class MainWindow(QMainWindow):
         from PySide6.QtCore import QLocale
 
         self.t = t = translator(self.preferences.ui_language)
-        for i, name in enumerate(("Sortie du moteur", "En chiffres", "En lettres")):
+        for i, name in enumerate(("Tel que dicté", "En chiffres", "En lettres")):
             self.number_style.setItemText(i, t(name))
         for i, (_, name, _) in enumerate(TRIGGER_KEYS):
             self.trigger_key.setItemText(i, t(name))

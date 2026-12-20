@@ -3,8 +3,8 @@
 from PySide6.QtCore import QRect, Qt
 from app.ui.caption_button import CaptionButton
 from PySide6.QtGui import QPainterPath, QColor, QPainter, QPixmap, QRadialGradient
-from PySide6.QtWidgets import QPushButton, QWidget
-from app.ui.premium import asset
+from PySide6.QtWidgets import QPushButton
+from app.ui.premium import Chrome, asset
 from app.ui.interface import Corner, localized_surface
 
 
@@ -13,7 +13,7 @@ class CloseButton(CaptionButton):
         QPushButton.paintEvent(self, event)
 
 
-class RoundTable(QWidget):
+class RoundTable(Chrome):
     def __init__(self, window):
         super().__init__(window)
         self.art = QPixmap(str(asset("round-table.png")))
@@ -38,7 +38,7 @@ class RoundTable(QWidget):
             button.setStyleSheet("""
                 QPushButton {background:transparent; border:none; padding:0}
                 QPushButton:hover {background:rgba(255,176,68,34)}
-                QPushButton:focus {border:1px solid #ffc981}
+                QPushButton:focus {background:rgba(255,176,68,24);border:none;outline:0}
                 QPushButton:pressed {background:rgba(255,162,50,68)}
             """)
             self.actions_ui.append((button, name))
@@ -63,6 +63,11 @@ class RoundTable(QWidget):
         place(w.detail, (526, 353, 670, 34), self)
         place(w.notice, (302, 1001, 1050, 43), self)
         w.dictionary_button = action("Dictionnaire", (1104, 453, 280, 65), w.edit_vocabulary, panel)
+        w.dictionary_button.setStyleSheet("""
+            QPushButton {border:none;background:transparent;outline:0;padding:0}
+            QPushButton:hover, QPushButton:focus {background:rgba(255,189,86,24);border-radius:18px}
+            QPushButton:pressed {background:rgba(255,189,86,44);border-radius:18px}
+        """)
         place(w.trigger_key, (420, 579, 397, 47))
         place(w.number_style, (969, 579, 399, 47))
         place(w.units, (750, 683, 71, 41))
@@ -100,7 +105,7 @@ class RoundTable(QWidget):
             widget.setFixedSize(target.size())
             widget.move(target.topLeft())
         w.status.setStyleSheet(f"font:bold {round(38 * scale)}px Georgia;color:#fff0d6")
-        w.detail.setStyleSheet(f"font:{round(23 * scale)}px Georgia;color:#fff0da")
+        w.detail.setStyleSheet(f"font:{round(23 * scale)}px Georgia;color:#fffaf0")
         w.notice.setStyleSheet(
             f"background:#251308;color:#ffd2a0;font:{max(11, round(16 * scale))}px 'Segoe UI';padding:0"
         )
@@ -115,10 +120,6 @@ class RoundTable(QWidget):
 
     def resizeEvent(self, event):
         self.arrange()
-
-    def mousePressEvent(self, event):
-        if event.button() == Qt.LeftButton and event.position().y() < self.height() * 0.26:
-            self.window().windowHandle().startSystemMove()
 
     def mouseDoubleClickEvent(self, event):
         if event.position().y() < self.height() * 0.26:

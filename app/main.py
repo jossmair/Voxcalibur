@@ -1,4 +1,5 @@
 import argparse
+from dataclasses import replace
 import hashlib
 import json
 import multiprocessing
@@ -19,8 +20,7 @@ from app.core import autostart
 from app.ui.floating_hub import FloatingHub, bottom_center
 from app.ui.main_window import MainWindow
 from app.ui.premium import STYLE
-from app.ui.retained_action import RetainedTextAction
-from app.ui.tray_menu import TrayMenu, menu_icon
+from app.ui.tray_menu import TrayMenu
 
 
 def asset(name):
@@ -128,11 +128,24 @@ def main():
     tray.setToolTip(f"Voxcalibur — {trigger_spec(settings.trigger_key)[1]} pour dicter")
     menu = TrayMenu()
     menu.add_command("Ouvrir Voxcalibur", "open", show_window)
-    menu.add_command("Afficher le hub", "hub", hub.reveal)
-    retained_action = RetainedTextAction(controller, menu)
-    retained_action.setIcon(menu_icon("copy"))
-    retained_action.setIconVisibleInMenu(True)
-    menu.addAction(retained_action)
+    def toggle_orb():
+        candidate = replace(window.preferences, hub_visible=not settings.hub_visible)
+        try:
+            candidate.save()
+        except OSError:
+            show_window()
+            window.show_error("Impossible d’enregistrer la visibilité de l’orbe.")
+            return
+        window.preferences = candidate
+        settings.hub_visible = controller.settings.hub_visible = candidate.hub_visible
+        hub.set_state(hub.state)
+
+    orb_action = menu.add_command("Masquer l’orbe", "hub", toggle_orb)
+
+    def update_orb_action():
+        orb_action.setText(window.t("Masquer l’orbe" if settings.hub_visible else "Afficher l’orbe"))
+
+    menu.aboutToShow.connect(update_orb_action)
     menu.addSeparator()
     quitting = False
 
