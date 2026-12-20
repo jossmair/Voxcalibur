@@ -22,9 +22,13 @@ Dictez dans un document, un mail ou un champ de texte. **Voxcalibur transcrit vo
 2. Appuyez puis relâchez **Maj gauche**. Parlez quand l’orbe indique que l’écoute a commencé.
 3. Appuyez à nouveau sur **Maj gauche**. Le texte s’insère dans la fenêtre active et reste dans le presse-papiers.
 
-<p align="center">
-  <img src="docs/media/interface.png" width="820" alt="Voxcalibur 1.4.0 : fenêtre de dictée locale et réglages principaux">
-</p>
+## Voxcalibur à l’écran
+
+<p align="center"><img src="docs/media/voxcalibur-1.4.0-pret.webp" width="900" alt="Voxcalibur est prêt à dicter"><br><em>Voxcalibur est prêt à dicter</em></p>
+
+<p align="center"><img src="docs/media/voxcalibur-1.4.0-ecoute.webp" width="900" alt="Dictée en cours, avec l’orbe d’écoute"><br><em>Dictée en cours, avec l’orbe d’écoute</em></p>
+
+<p align="center"><img src="docs/media/voxcalibur-1.4.0-menu-orbe.webp" width="900" alt="Menu de l’orbe : ouvrir Voxcalibur, masquer l’orbe ou quitter"><br><em>Menu de l’orbe : ouvrir Voxcalibur, masquer l’orbe ou quitter</em></p>
 
 ## Les réglages utiles
 
