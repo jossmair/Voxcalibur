@@ -1,0 +1,129 @@
+name: Build Voxcalibur 1.4.1 release candidate
+on:
+  push:
+    branches: [release/voxcalibur-1.4.1]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      PYTHONUTF8: '1'
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
+      - name: Validate source and build
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Path reports | Out-Null
+          $env:VOXCALIBUR_DATA = Join-Path $env:RUNNER_TEMP 'vox-validation'
+          python -m pip install -r requirements-lock.txt
+          python -m ruff check .
+          python -m pytest -q --junitxml=reports/pytest.xml -o faulthandler_timeout=60
+          python -m PyInstaller --noconfirm Voxcalibur.spec
+          tar.exe -a -cf reports/Voxcalibur-1.4.1-app-only.zip -C dist/Voxcalibur-1.4.1 .
+      - name: Preserve the compiled application for Store packaging
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.1-app-only
+          path: |
+            reports/*.xml
+            reports/*.jsonVoxcalibur-1.4.1-app-only.zip
+          if-no-files-found: error
+      - name: Assemble verified offline models and the installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $old = Join-Path $env:RUNNER_TEMP 'vox-offline-base'
+          New-Item -ItemType Directory -Path $old | Out-Null
+          gh release download v1.4.0 -R jossmair/Voxcalibur --pattern Voxcalibur-1.4.0-Portable.zip --dir $old
+          $portable = Join-Path $old 'Voxcalibur-1.4.0-Portable.zip'
+          if ((Get-FileHash -LiteralPath $portable -Algorithm SHA256).Hash -ine '8c6917eaeabf44f9d8836c61e20d04ff54cd9d1da674fb2debbfc96df23295ec') { throw 'Incorrect base archive digest' }
+          @'
+          from pathlib import Path, PurePosixPath
+          import stat, sys, zipfile
+          archive, dest = map(Path, sys.argv[1:])
+          with zipfile.ZipFile(archive) as source:
+              for item in source.infolist():
+                  name = PurePosixPath(item.filename)
+                  if not name.parts or name.parts[0] not in {"models", "runtimes", "bundle.json"}:
+                      continue
+                  if name.is_absolute() or ".." in name.parts or "\\" in item.filename or ":" in item.filename or stat.S_ISLNK(item.external_attr >> 16):
+                      raise ValueError(item.filename)
+                  source.extract(item, dest)
+          '@ | python - $portable $old
+          Remove-Item -LiteralPath $portable
+          $env:VOXCALIBUR_BUNDLE = $old
+          $guidance = @(Get-ChildItem -LiteralPath (Join-Path $old 'runtimes') -Recurse -Filter parakeet-context-sm75.dll -File)
+          if ($guidance.Count -ne 1) { throw 'Verified recognition guidance binary missing' }
+          python -m scripts.package_turnkey --recognition-runtime ($guidance[0].FullName)
+          Remove-Item Env:\VOXCALIBUR_BUNDLE
+          python -m scripts.package_installer
+          python -m scripts.package_release
+      - name: Verify the portable and the installer in an isolated profile
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:VOXCALIBUR_DATA = Join-Path $env:RUNNER_TEMP 'vox-portable-smoke'
+          python -c "import subprocess,pathlib; exe=pathlib.Path('dist/Voxcalibur-1.4.1/Voxcalibur.exe').resolve(); subprocess.run([str(exe),'--smoke-test'],check=True,timeout=90)"
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'vox-install-local'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'vox-install-roaming'
+          $env:VOXCALIBUR_DATA = Join-Path $env:RUNNER_TEMP 'vox-install-data'
+          $env:VOXCALIBUR_INSTALLER_TEST = '1'
+          python -c "import pathlib, subprocess; exe=pathlib.Path('dist/Installation-Voxcalibur-1.4.1/Installer-Voxcalibur.exe').resolve(); subprocess.run([str(exe),'--self-test-install',str(pathlib.Path('reports/install.json').resolve())],check=True,timeout=480)"
+          $r = Get-Content reports/install.json -Raw | ConvertFrom-Json
+          if (-not ($r.installed -and $r.application_smoke_exit -eq 0 -and $r.uninstaller_present -and $r.application_removed)) { throw 'Installer validation failed' }
+          @'
+          from pathlib import Path
+          import hashlib, zipfile
+          p=Path("dist")
+          for line in (p/"SHA256SUMS.txt").read_text().splitlines():
+              expected, name = line.split()
+              f = p/name
+              assert 0 < f.stat().st_size < 2**31, name
+              with f.open("rb") as stream:
+                  assert hashlib.file_digest(stream, "sha256").hexdigest() == expected, name
+              with zipfile.ZipFile(f) as z:
+                  assert z.testzip() is None, name
+          '@ | python -
+      - name: Preserve verification reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.1-verification
+          path: reports/
+          if-no-files-found: warn
+      - name: Upload the checked archives to a draft only
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag='v1.4.1'
+          gh release view $tag --repo jossmair/Voxcalibur *> $null
+          if ($LASTEXITCODE -eq 0) { throw 'A release already exists; refusing to overwrite it' }
+          gh release create $tag --repo jossmair/Voxcalibur --target "$env:GITHUB_SHA" --draft --title 'Voxcalibur 1.4.1 — Table Ronde' --notes-file docs/RELEASE-1.4.1.md
+          if ($LASTEXITCODE -ne 0) { throw 'Draft creation failed' }
+          $assets = @('dist/Voxcalibur-1.4.1-Installation.zip','dist/Voxcalibur-1.4.1-Portable.zip','dist/Voxcalibur-1.4.1-Sources.zip','dist/SHA256SUMS.txt')
+          foreach($asset in $assets) {
+            gh release upload $tag $asset --repo jossmair/Voxcalibur
+            if ($LASTEXITCODE -ne 0) { throw "Upload failed: $asset" }
+          }
+          $verified = gh release view $tag --repo jossmair/Voxcalibur --json isDraft,assets,targetCommitish,url | ConvertFrom-Json
+          if (-not $verified.isDraft -or $verified.targetCommitish -ne $env:GITHUB_SHA) { throw 'Draft target mismatch' }
+          foreach($asset in $assets) {
+            $local = Get-Item -LiteralPath $asset
+            $a = @($verified.assets | Where-Object { $_.name -eq $local.Name -and $_.size -eq $local.Length -and $_.state -eq 'uploaded' })
+            if ($a.Count -ne 1) { throw "Asset not verified: $asset" }
+          }
+          $verified.url
