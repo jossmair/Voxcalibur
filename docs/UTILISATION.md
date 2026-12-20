@@ -1,8 +1,8 @@
 # Bien démarrer avec Voxcalibur
 
-## Table Ronde · 1.3.0
+## Table Ronde · 1.4.0
 
-Dans le menu de gauche, ouvrez **Préférences**. Choisissez Français, English, Español ou Italiano puis **Enregistrer**. La langue du moteur se règle séparément dans **Langue de dictée**. Certains messages techniques restent en français.
+Dans le menu de gauche, ouvrez **Préférences**. Choisissez Français, English, Español ou Italiano puis **Enregistrer**. La langue du moteur se règle séparément dans **Langue de dictée**.
 
 Pour redimensionner la fenêtre, faites glisser un de ses quatre coins. La fenêtre conserve ses proportions. Pour garder les commandes visibles devant un autre logiciel, cochez **Garder la fenêtre au premier plan**. La lumière du micro peut aussi être désactivée.
 
@@ -15,7 +15,7 @@ Pour redimensionner la fenêtre, faites glisser un de ses quatre coins. La fenê
 
 ### Installer Voxcalibur sur votre PC
 
-1. Téléchargez la **version installable** dans les [versions GitHub](https://github.com/jossmair/Voxcalibur/releases/latest).
+1. Téléchargez la [version installable 1.4.0](https://github.com/jossmair/Voxcalibur/releases/download/v1.4.0/Voxcalibur-1.4.0-Installation.zip).
 2. Décompressez entièrement l’archive.
 3. Gardez ensemble `Installer-Voxcalibur.exe`, `payload.zip`, `payload.json` et `uninstaller.exe`.
 4. Lancez `Installer-Voxcalibur.exe` et laissez l’installation se terminer.
@@ -24,7 +24,7 @@ L’installation se fait pour votre compte Windows, sans droits administrateur. 
 
 ### Utiliser la version portable
 
-1. Téléchargez la **version portable**.
+1. Téléchargez la [version portable 1.4.0](https://github.com/jossmair/Voxcalibur/releases/download/v1.4.0/Voxcalibur-1.4.0-Portable.zip).
 2. Décompressez entièrement l’archive dans un dossier disposant de suffisamment d’espace.
 3. Lancez `Voxcalibur.exe`.
 
@@ -66,9 +66,11 @@ Sur le runtime CUDA de guidage compatible, les noms propres et les villes peuven
 
 ## L’orbe et le menu
 
-L’orbe indique l’activité de la dictée. Il se déploie pendant l’écoute et le traitement, puis redevient compact après le collage. Vous pouvez le déplacer.
+L’orbe distingue la préparation, l’écoute et le traitement. Vous pouvez le déplacer. Le microphone reste fermé en dehors d’une dictée.
 
-Un clic droit sur l’orbe ou sur l’icône près de l’horloge ouvre le menu : ouvrir Voxcalibur, afficher le hub, récupérer le texte conservé ou quitter. Le microphone reste fermé en dehors d’une dictée.
+Pour le masquer, faites un clic droit sur l’orbe et choisissez **Masquer l’orbe**. Pour le retrouver, ouvrez le menu de l’icône Voxcalibur dans la zone de notification, près de l’horloge. Votre choix est conservé au prochain lancement. Le menu permet également de récupérer le dernier texte.
+
+![Menu de l’orbe](media/orb-menu.png)
 
 ## Si le texte n’apparaît pas
 
@@ -86,10 +88,3 @@ Si le microphone n’est pas disponible, vérifiez son autorisation Windows et l
 
 [Retour à Voxcalibur](../README.md) · [Télécharger la dernière version](https://github.com/jossmair/Voxcalibur/releases/latest)
 
-## Nouveaux réglages de la 1.2.0
-
-La sortie du moteur conserve les nombres comme ils sont reconnus, en chiffres ou en lettres : ce n’est pas une conversion systématique en lettres. Le dictionnaire personnel reste appliqué. La préférence de ponctuation est indépendante et fonctionne aussi dans les autres langues ; elle ne crée pas une ponctuation absente de la sortie moteur.
-
-À la mise à jour, l’ancienne paire par défaut « chiffres + unités abrégées » devient une fois « sortie du moteur + unités non abrégées ». Les autres choix personnalisés, votre dictionnaire, la langue, la touche et le GPU sont conservés. Les choix effectués ensuite ne sont plus réinitialisés.
-
-[Pourquoi ce changement et quelles sources ?](RECHERCHE-WER-1.2.0.md)
