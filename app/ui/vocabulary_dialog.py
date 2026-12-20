@@ -201,7 +201,7 @@ class VocabularyDialog(QDialog):
         layout.addWidget(self.table, 1)
         layout.addWidget(
             label(
-                "Pouzauge, Pousauges → Pouzauges.  " + t("Séparez les variantes par des virgules."),
+                "Voxcalibur.  " + t("Séparez les variantes par des virgules."),
                 "DictionaryHint",
             )
         )

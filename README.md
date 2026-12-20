@@ -34,7 +34,7 @@ Dictez dans un document, un mail ou un champ de texte. **Voxcalibur transcrit vo
 
 - **Orbe de dictée.** Il distingue la préparation, l’écoute et le traitement. Masquez-le d’un clic droit et réaffichez-le depuis la zone de notification. Le micro reste fermé en dehors de la dictée.
 - **Raccourci personnalisable.** Choisissez votre touche de déclenchement dans les réglages.
-- **Dictionnaire personnel.** Ajoutez des noms propres, des villes, des produits ou des termes techniques, avec les variantes que vous souhaitez faire corriger.
+- **Dictionnaire personnel.** Ajoutez des noms propres, des villes, des produits ou des termes techniques, avec les variantes que vous souhaitez faire corriger. La capture montre uniquement l’exemple **Voxcalibur**.
 - **Nombres et unités.** Conservez le texte du moteur ou choisissez l’écriture en chiffres ou en lettres. Le formatage des unités et la ponctuation des dictées courtes se règlent séparément.
 - **Langues et accélération.** Interface en français, anglais, espagnol ou italien. La langue de l’interface se règle séparément de la dictée. Le moteur tourne sur CPU ou sur un GPU compatible CUDA ou Vulkan.
 
@@ -44,7 +44,7 @@ Dictez dans un document, un mail ou un champ de texte. **Voxcalibur transcrit vo
 </p>
 
 <p align="center">
-  <img src="docs/media/dictionary.png" width="820" alt="Dictionnaire personnel de Voxcalibur 1.4.0, organisé par catégories">
+  <img src="docs/media/dictionary.png" width="820" alt="Dictionnaire de démonstration avec un seul exemple : Voxcalibur">
 </p>
 
 ## Installer ou utiliser sans installation

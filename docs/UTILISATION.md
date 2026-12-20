@@ -60,7 +60,7 @@ En cas d’échec au chargement GPU, le moteur réessaie sur CPU. Ce repli peut 
 
 Ouvrez **Dictionnaire**, ajoutez un mot, puis choisissez sa catégorie : noms propres, villes, produits ou mots techniques. La colonne **Erreurs habituelles** permet d’indiquer les variantes à remplacer.
 
-Exemple : nom correct **Josselin**, variantes **Jocelyn, Joselin**. Cliquez sur **Enregistrer** pour conserver les modifications. Fermer avec la croix les abandonne.
+Exemple : saisissez **Voxcalibur** dans la colonne « Mot ou nom correct » et choisissez la catégorie « Produits ». Cliquez sur **Enregistrer** pour conserver les modifications. Fermer avec la croix les abandonne.
 
 Sur le runtime CUDA de guidage compatible, les noms propres et les villes peuvent aussi guider la reconnaissance. Les autres catégories conservent leurs corrections finales en français.
 
