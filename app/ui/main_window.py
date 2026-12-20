@@ -1,7 +1,7 @@
 """One screen with compact amber preferences and no transcript panel."""
 
 from dataclasses import replace
-from PySide6.QtCore import Qt, Signal, QTimer
+from PySide6.QtCore import QEvent, QProcess, QSignalBlocker, Qt, Signal, QTimer
 from PySide6.QtWidgets import QMainWindow, QWidget
 from app.ui.round_table import RoundTable
 from app.ui.interface import Options, translator
@@ -63,6 +63,11 @@ class MainWindow(QMainWindow):
         self.startup = Toggle("Lancer avec Windows")
         self.startup.setChecked(self.preferences.autostart)
         self.startup.toggled.connect(self.save_startup)
+        self._startup_package = autostart.is_packaged()
+        self._startup_process = None
+        if self._startup_package:
+            self.startup.setEnabled(False)
+            QTimer.singleShot(0, self.refresh_startup)
         self.language = LanguageChoiceBox()
         self.language.setAccessibleName("Langue de dictée")
         for code, name in LANGUAGES:
@@ -282,7 +287,78 @@ class MainWindow(QMainWindow):
         self.set_state(self.state_name)
         self.trigger_changed.emit(identity)
 
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if (event.type() == QEvent.Type.ActivationChange and self.isActiveWindow()
+                and getattr(self, "_startup_package", False)):
+            self.refresh_startup()
+
+    def refresh_startup(self):
+        if self._startup_package and self._startup_process is None:
+            self._run_startup_task("status")
+
+    def _render_startup_task(self, state):
+        checked = state.enabled if state is not None else False
+        # The OS owns this preference for MSIX; do not write a second source of truth.
+        with QSignalBlocker(self.startup):
+            self.startup.setChecked(checked)
+        self.startup.setEnabled(state is not None and not state.policy_managed)
+        tooltip = ""
+        if state is None:
+            tooltip = "L’état du démarrage Windows est indisponible."
+        elif state.policy_managed:
+            tooltip = "Ce réglage est géré par Windows ou votre administrateur."
+        elif state == autostart.StartupState.DISABLED_BY_USER:
+            tooltip = "Réactivez Voxcalibur dans Paramètres Windows > Applications > Démarrage."
+        self.startup.setToolTip(tooltip)
+
+    def _run_startup_task(self, action):
+        if self._startup_process is not None:
+            return
+        process = QProcess(self)
+        self._startup_process = process
+        timeout = QTimer(process)
+        timeout.setSingleShot(True)
+        self.startup.setEnabled(False)
+
+        def finish(code=None):
+            if self._startup_process is not process:
+                return
+            self._startup_process = None
+            timeout.stop()
+            try:
+                state = autostart.packaged_state(code)
+            except OSError:
+                state = None
+            self._render_startup_task(state)
+            if action != "status" and state is None:
+                self.show_error("Le réglage du démarrage Windows n’a pas pu être enregistré.")
+            elif action == "enable" and state == autostart.StartupState.DISABLED_BY_USER:
+                self.show_error("Réactivez Voxcalibur dans Paramètres Windows > Applications > Démarrage.")
+            elif action != "status" and state.enabled != (action == "enable"):
+                self.show_error("Ce réglage est géré par Windows ou votre administrateur." if state.policy_managed
+                                else "Le réglage du démarrage Windows n’a pas pu être enregistré.")
+            process.deleteLater()
+
+        def expire():
+            process.kill()
+            finish()
+
+        process.finished.connect(
+            lambda code, status: finish(code if status == QProcess.ExitStatus.NormalExit else None)
+        )
+        process.errorOccurred.connect(
+            lambda error: finish() if error == QProcess.ProcessError.FailedToStart else None
+        )
+        timeout.timeout.connect(expire)
+        program, arguments = autostart.packaged_command(action)
+        timeout.start(5000)
+        process.start(program, arguments)
+
     def save_startup(self, enabled):
+        if self._startup_package:
+            self._run_startup_task("enable" if enabled else "disable")
+            return
         previous = self.preferences.autostart
         try:
             autostart.set_enabled(enabled)
