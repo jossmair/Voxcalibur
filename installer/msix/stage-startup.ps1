@@ -34,7 +34,11 @@ try {
 
     $ExistingNamespace = $Package.GetNamespaceOfPrefix('desktop')
     if ($ExistingNamespace -and $ExistingNamespace -ne $Desktop) { throw 'Manifest desktop prefix collision.' }
-    $null = $Package.SetAttribute('desktop', $Xmlns, $Desktop)
+    if (-not $ExistingNamespace) {
+        $namespace = $Manifest.CreateAttribute('xmlns', 'desktop', $Xmlns)
+        $namespace.Value = $Desktop
+        $null = $Package.Attributes.Append($namespace)
+    }
     $Ignored = @($Package.GetAttribute('IgnorableNamespaces') -split '\s+' | Where-Object { $_ })
     if ($Ignored -notcontains 'desktop') { $Package.SetAttribute('IgnorableNamespaces', (($Ignored + 'desktop') -join ' ')) }
     $Extensions = $Application.SelectSingleNode('f:Extensions', $Manager)
