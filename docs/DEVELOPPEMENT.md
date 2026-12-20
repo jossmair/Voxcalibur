@@ -14,7 +14,7 @@ python -m venv .venv
 .venv/Scripts/python.exe -m pytest -q
 ```
 
-Les dépendances sont figées dans `requirements-lock.txt`. Les tests Qt utilisent une plateforme hors écran. La version 1.1.0 a passé 267 tests ; les rapports sont dans `docs/validation`.
+Les dépendances sont figées dans `requirements-lock.txt`. Les tests Qt utilisent une plateforme hors écran.
 
 ## Organisation du code
 
@@ -59,11 +59,6 @@ Les sorties dans `dist` comprennent :
 - `Voxcalibur-<version>-Sources.zip` : instantané des sources.
 - `SHA256SUMS.txt` : empreintes des trois archives.
 
-## Provenance et validations
-
-Les ajouts de Transcrinator dans Ergonatus ont été repris dans la 1.1.0 : langues, réglage GPU, démarrage rapide, repli CPU mémorisé, fermeture native et traitements adaptés à la langue. Leur provenance est documentée dans `docs/validation/suite-feature-parity-110.json`.
-
-Les essais compilés CPU/CUDA, l’interface et l’installation isolée sont documentés dans `docs/validation`. La prise en charge de Vulkan est incluse ; les essais de transcription réels rapportés pour cette version concernent CPU et CUDA.
 
 ## Publication
 
@@ -71,8 +66,6 @@ Le script `scripts/publish_github.ps1` utilise GitHub CLI et la version déclar�
 
 Le code est sous licence MIT. Les modèles et runtimes conservent leurs licences propres ; consultez `assets/licenses` et les fichiers de licences distribués avec les modèles.
 
-## Validation continue et précision
+## Vérifications automatiques
 
-Le [workflow Windows](CI.md) exécute les contrôles sur chaque push et pull request, pour Python 3.11 et 3.12. Il produit les rapports de tests et compile l’application. Les tests de métriques et de corpus font partie de cette suite ; le voyant vert ne représente pas un taux de précision acoustique.
-
-La [campagne de précision reproductible](../benchmarks/README.md) utilise un corpus public de parole humaine, des références figées et des métriques pondérées. Les tests sur microphones physiques et en bruit réel ont leur [protocole séparé](../benchmarks/PROTOCOL.md).
+Le [workflow Windows](CI.md) exécute les tests et compile l’application sur les changements du dépôt.
