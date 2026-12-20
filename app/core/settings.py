@@ -10,12 +10,46 @@ from dataclasses import asdict, dataclass, fields, field
 from pathlib import Path
 
 
+_ERROR_INSUFFICIENT_BUFFER = 122
+_APPMODEL_ERROR_NO_PACKAGE = 15700
+
+
+def current_package_family() -> str | None:
+    if sys.platform != "win32":
+        return None
+
+    import ctypes
+    from ctypes import wintypes
+
+    query = ctypes.windll.kernel32.GetCurrentPackageFamilyName
+    query.argtypes = (ctypes.POINTER(wintypes.UINT), wintypes.LPWSTR)
+    query.restype = wintypes.LONG
+    size = wintypes.UINT(0)
+    status = query(ctypes.byref(size), None)
+    if status == _APPMODEL_ERROR_NO_PACKAGE:
+        return None
+    if status != _ERROR_INSUFFICIENT_BUFFER or not 1 < size.value <= 256:
+        raise OSError(status, "Unable to resolve the current Windows package family")
+    family = ctypes.create_unicode_buffer(size.value)
+    status = query(ctypes.byref(size), family)
+    if status != 0:
+        raise OSError(status, "Unable to read the current Windows package family")
+    name = family.value
+    if not name or Path(name).name != name or name in (".", "..") or ":" in name:
+        raise OSError("Invalid Windows package family")
+    return name
+
+
 def data_root() -> Path:
-    return Path(
-        os.environ.get(
-            "VOXCALIBUR_DATA", str(Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Voxcalibur")
-        )
-    )
+    override = os.environ.get("VOXCALIBUR_DATA")
+    if override is not None:
+        return Path(override)
+    local = Path(os.environ.get("LOCALAPPDATA", Path.home()))
+    if family := current_package_family():
+        # Never populate an MSIX profile from the separately installed desktop edition.
+        # Windows keeps this folder private to the package and stable across updates.
+        return local / "Packages" / family / "LocalState" / "Voxcalibur"
+    return local / "Voxcalibur"
 
 
 def directory(name: str) -> Path:
