@@ -114,7 +114,6 @@ class Settings:
         self.notifications = False
         self.capitals, self.typography, self.voice_commands = False, False, False
         self.hub_auto, self.hub_compact = True, False
-        self.hub_position = None
         self.vad_threshold, self.silence_ms, self.segment_seconds = 0.5, 360, 30
         self.setup_done, self.experience_revision = True, 7
         self.turnkey_configured = (bundle_root() / "bundle.json").is_file()
@@ -177,7 +176,7 @@ class Settings:
                     tuple(candidate)
                     if isinstance(candidate, (list, tuple))
                     and len(candidate) == 2
-                    and all(type(n) is int for n in candidate)
+                    and all(type(n) is int and 0 <= n <= 100000 for n in candidate)
                     else None
                 )
             setattr(result, item.name, candidate)

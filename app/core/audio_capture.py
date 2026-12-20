@@ -21,6 +21,29 @@ class AudioCapture:
         self.last_audio = time.monotonic()
 
     def start(self):
+        # The controller owns one stream at a time. Refresh the cached device
+        # list only before the first block, never replay a live dictation.
+        for delay in (0, 0.4, 1.2, 2.4):
+            if delay and self.stop_signal.wait(delay):
+                return
+            try:
+                if delay and sd._initialized:
+                    sd._terminate()
+                if not sd._initialized:
+                    sd._initialize()
+                self._open()
+                return
+            except sd.PortAudioError as error:
+                if self.stream is not None:
+                    self.stream.close(ignore_errors=True)
+                    self.stream = None
+                if self.audio_started.is_set() or self.device is not None or delay == 2.4:
+                    raise RuntimeError(
+                        "Microphone indisponible. Vérifiez le micro par défaut et les autorisations Windows."
+                    ) from error
+                self.failed.clear()
+
+    def _open(self):
         device = sd.query_devices(self.device, "input")
         if device["max_input_channels"] < 1:
             raise RuntimeError("Aucun microphone disponible.")

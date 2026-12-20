@@ -101,3 +101,37 @@ def test_finished_paste_compacts_immediately_and_only_activity_unfolds(monkeypat
     hub.set_state("Fermé")
     hub.deleteLater()
     app.processEvents()
+
+def test_drag_survives_restart_resize_and_monitor_change(monkeypatch, tmp_path):
+    from PySide6.QtCore import QPoint, QRect, Qt
+    from types import SimpleNamespace
+    import app.ui.floating_hub as module
+    monkeypatch.setenv("VOXCALIBUR_DATA", str(tmp_path))
+    app = QApplication.instance() or QApplication([])
+    area = QRect(0, 0, 1920, 1040)
+    monkeypatch.setattr(module, "available_area", lambda screen: area)
+    settings = Settings()
+    hub = FloatingHub(settings)
+    hub.position_saved.connect(lambda _: settings.save())
+    hub.set_state("Prêt")
+    hub.drag_origin = QPoint(0, 0)
+    hub.dragged = True
+    hub.manual_area = QRect(area)
+    hub.manual_position = QPoint(462, 502)
+    hub.mouseReleaseEvent(SimpleNamespace(button=lambda: Qt.LeftButton, accept=lambda: None))
+    hub.set_state("Écoute…")
+    assert hub.pos() == QPoint(394, 498)
+    hub.set_state("Prêt")
+    assert hub.pos() == QPoint(462, 502)
+    hub.set_state("Fermé")
+    restored = Settings.load()
+    restored.configure_automatic()
+    area = QRect(-1280, -100, 1280, 900)
+    other = FloatingHub(restored)
+    other.set_state("Prêt")
+    assert other.pos() == QPoint(-978, 332)
+    area = QRect(0, 0, 1920, 1040)
+    other.animate()
+    assert other.pos() == QPoint(462, 502)
+    other.set_state("Fermé")
+    app.processEvents()

@@ -244,7 +244,7 @@ def mouse(point):
         globalPosition=lambda: QPointF(point), accept=lambda: None)
 
 
-def test_drag_stays_put_and_wake_returns_to_bottom_center(monkeypatch):
+def test_drag_stays_put_after_wake(monkeypatch):
     import app.ui.floating_hub as module
     app = QApplication.instance() or QApplication([])
     area = QRect(0, 0, 1920, 1040)
@@ -273,7 +273,7 @@ def test_drag_stays_put_and_wake_returns_to_bottom_center(monkeypatch):
         hub.animate()
     assert first != hub.grab().toImage() and hub.display_level == 0
     hub.set_state("Préparation…")
-    assert hub.pos() == bottom_center(hub.size(), area)
+    assert hub.pos() == moved
     hub.mousePressEvent(mouse(hub.pos() + QPoint(15, 15)))
     hub.mouseReleaseEvent(mouse(hub.pos() + QPoint(15, 15)))
     assert opened == [True]

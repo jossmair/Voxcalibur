@@ -95,3 +95,32 @@ def test_microphone_without_callbacks_is_closed_before_error(monkeypatch):
     with pytest.raises(RuntimeError, match="ne fournit pas"):
         capture.start()
     assert capture.stream is None and calls == ["stop", "close"]
+
+def test_logon_refreshes_stale_audio_devices(monkeypatch):
+    import sounddevice as sd
+
+    capture = AudioCapture()
+    calls = []
+    def open_stream():
+        calls.append("open")
+        if len(calls) == 1:
+            raise sd.PortAudioError("no default input")
+    monkeypatch.setattr(capture, "_open", open_stream)
+    monkeypatch.setattr(capture.stop_signal, "wait", lambda delay: False)
+    monkeypatch.setattr(sd, "_terminate", lambda: (calls.append("close"), setattr(sd, "_initialized", 0)))
+    monkeypatch.setattr(sd, "_initialize", lambda: (calls.append("refresh"), setattr(sd, "_initialized", 1)))
+    monkeypatch.setattr(sd, "_initialized", 1)
+    capture.start()
+    assert calls == ["open", "close", "refresh", "open"]
+
+
+def test_logon_recovery_can_be_cancelled(monkeypatch):
+    import sounddevice as sd
+
+    capture = AudioCapture()
+    def fail():
+        capture.request_stop()
+        raise sd.PortAudioError("no input")
+    monkeypatch.setattr(capture, "_open", fail)
+    monkeypatch.setattr(sd, "_terminate", lambda: pytest.fail("cancelled"))
+    capture.start()

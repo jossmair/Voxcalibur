@@ -10,7 +10,6 @@ import comtypes
 import numpy as np
 from PySide6.QtCore import QObject, Signal
 
-from app.core.audio_capture import AudioCapture
 from app.core.focus_manager import FocusManager, TargetError
 from app.core.hotkeys import trigger_spec
 from app.core.state_machine import State, StateMachine
@@ -19,6 +18,13 @@ from app.core.text_options import TextPostprocessor, normalize_vocabulary, short
 from app.core.text_injector import TextInjector
 from app.services.engine_manager import EngineManager
 from app.services.diagnostics import Diagnostics
+
+
+def AudioCapture(device):
+    # PortAudio enumerates devices at import. Windows logon can precede audio services.
+    from app.core.audio_capture import AudioCapture as Capture
+
+    return Capture(device)
 
 
 class Controller(QObject):

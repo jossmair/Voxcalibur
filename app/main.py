@@ -177,6 +177,14 @@ def main():
     hub.customContextMenuRequested.connect(lambda position: menu.popup(hub.mapToGlobal(position)))
     tray.activated.connect(lambda reason: show_window() if reason == QSystemTrayIcon.DoubleClick else None)
     tray.show()
+    def save_orb_position(position):
+        window.preferences.hub_position = controller.settings.hub_position = position
+        try:
+            window.preferences.save()
+        except OSError:
+            window.show_error("Impossible d’enregistrer la position de l’orbe.")
+
+    hub.position_saved.connect(save_orb_position)
     hub.open_requested.connect(show_window)
     controller.status.connect(hub.set_state)
     controller.level.connect(hub.set_level)

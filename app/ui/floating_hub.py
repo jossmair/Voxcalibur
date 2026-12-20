@@ -19,6 +19,7 @@ def bottom_center(size, screen, margin=16):
 
 class FloatingHub(QWidget):
     open_requested = Signal()
+    position_saved = Signal(object)
 
     def __init__(self, settings, clock=time.monotonic):
         super().__init__(
@@ -75,10 +76,14 @@ class FloatingHub(QWidget):
             position = (QPoint(max(area.left(), area.right() + 1 - self.width() - 16),
                                max(area.top(), area.bottom() + 1 - self.height() - 16))
                         if self.compacted else bottom_center(self.size(), area))
-            if self.manual_position is not None and self.manual_area == area:
+            if self.settings.hub_position is not None:
+                x, y = self.settings.hub_position
+                position = self.bounded(QPoint(
+                    area.left() + round(x * area.width() / 100000) - self.width() // 2,
+                    area.top() + round(y * area.height() / 100000) - self.height() // 2,
+                ), area)
+            elif self.manual_position is not None and self.manual_area == area:
                 position = self.bounded(self.manual_position, area)
-            elif self.manual_area != area:
-                self.manual_position = None
             if self.pos() != position:
                 self.move(position)
 
@@ -104,7 +109,6 @@ class FloatingHub(QWidget):
         active = state in ("Préparation…", "Écoute…", "Traitement…")
         compact = not active and state != "Fermé"
         if self.compacted and active:
-            # Every wake starts at the bottom center, even after a manual move.
             self.manual_position = self.manual_area = None
             self.unfold_started = self.clock()
         if compact and not self.compacted:
@@ -286,6 +290,14 @@ class FloatingHub(QWidget):
             clicked = self.drag_origin is not None and not self.dragged
             self.drag_origin = None
             self.last_active = self.clock()
+            if self.dragged and self.manual_area and self.manual_position is not None:
+                area = self.manual_area
+                center = self.manual_position - area.topLeft() + QPoint(self.width() // 2, self.height() // 2)
+                self.settings.hub_position = (
+                    round(100000 * center.x() / area.width()),
+                    round(100000 * center.y() / area.height()),
+                )
+                self.position_saved.emit(self.settings.hub_position)
             if clicked:
                 self.open_requested.emit()
             event.accept()
