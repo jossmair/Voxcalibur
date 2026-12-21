@@ -105,7 +105,7 @@ def main():
     application.setStyleSheet(STYLE)
     settings = Settings.load()
     first_launch = settings.configure_automatic()
-    if not (args.smoke_test or args.ui_snapshot):
+    if not (args.smoke_test or args.ui_snapshot or autostart.is_packaged()):
         try:
             settings.autostart = autostart.is_enabled()
             settings.save()
@@ -177,6 +177,14 @@ def main():
     hub.customContextMenuRequested.connect(lambda position: menu.popup(hub.mapToGlobal(position)))
     tray.activated.connect(lambda reason: show_window() if reason == QSystemTrayIcon.DoubleClick else None)
     tray.show()
+    def save_orb_position(position):
+        window.preferences.hub_position = controller.settings.hub_position = position
+        try:
+            window.preferences.save()
+        except OSError:
+            window.show_error("Impossible d’enregistrer la position de l’orbe.")
+
+    hub.position_saved.connect(save_orb_position)
     hub.open_requested.connect(show_window)
     controller.status.connect(hub.set_state)
     controller.level.connect(hub.set_level)
@@ -371,7 +379,8 @@ def main():
         QTimer.singleShot(45000, quit_app)
     elif args.smoke_test:
         QTimer.singleShot(1800, quit_app)
-    elif args.show or first_launch or not (args.minimized or settings.start_minimized):
+    elif args.show or (first_launch and not (args.minimized and autostart.is_packaged())) \
+            or not (args.minimized or settings.start_minimized):
         window.show()
     controller.request("load")
     code = application.exec()
