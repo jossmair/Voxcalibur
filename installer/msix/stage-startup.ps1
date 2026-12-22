@@ -64,8 +64,7 @@ try {
     $FullBuild = (Get-Item -LiteralPath $Build -Force).FullName
     $SafeTemp = (Get-Item -LiteralPath ([IO.Path]::GetTempPath()) -Force).FullName.TrimEnd('\')
     if ([IO.Path]::GetDirectoryName($FullBuild) -ine $SafeTemp -or
-        [IO.Path]::GetFileName($FullBuild) -notmatch '^[0-9a-f-]{36}
- -or
+        [IO.Path]::GetFileName($FullBuild) -notmatch '^[0-9a-f-]{36}$' -or
         ((Get-Item -LiteralPath $FullBuild -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw 'Unexpected temporary build directory; refusing cleanup.'
     }
