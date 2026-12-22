@@ -28,7 +28,7 @@ try {
     $Output = Join-Path $Build 'VoxcaliburStartup.exe'
     Push-Location $Build
     try {
-        & $Compiler.Source /nologo /W4 /EHsc /std:c++17 /O2 /MT /DUNICODE /D_UNICODE $Source "/Fe:$Output" /link /SUBSYSTEM:WINDOWS WindowsApp.lib Shell32.lib
+        & $Compiler.Source /nologo /W4 /EHsc /std:c++20 /O2 /MT /DUNICODE /D_UNICODE $Source "/Fe:$Output" /link /SUBSYSTEM:WINDOWS WindowsApp.lib Shell32.lib
         if ($LASTEXITCODE -ne 0) { throw 'MSIX launcher build failed; run in x64 MSVC developer PowerShell.' }
     } finally { Pop-Location }
 
