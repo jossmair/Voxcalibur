@@ -1,0 +1,166 @@
+name: Transfer existing verified Store package
+on:
+  push:
+    branches: [codex/transfer-store-143]
+    paths: ['.github/workflows/transfer-store-143.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Retrieve existing artifact and verify exact hash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/jossmair/Voxcalibur/actions/artifacts/17557352157/zip -o existing.zip
+          echo 'c53e296138e67287d0c0486155b280e414b5e1e7a85f1a8221ba255e5dfcb0c3  existing.zip' | sha256sum -c -
+          mkdir parts
+          split -b 96M -d -a 2 existing.zip parts/part-
+          (cd parts && sha256sum part-* > SHA256SUMS)
+      - name: Upload checksums
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-checksums
+          path: parts/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 2
+      - name: Upload part 00
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-part-00
+          path: parts/part-00
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+      - name: Upload part 01
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-part-01
+          path: parts/part-01
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+      - name: Upload part 02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-part-02
+          path: parts/part-02
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+      - name: Upload part 03
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-part-03
+          path: parts/part-03
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+      - name: Upload part 04
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-part-04
+          path: parts/part-04
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+      - name: Upload part 05
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-part-05
+          path: parts/part-05
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+      - name: Upload part 06
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-part-06
+          path: parts/part-06
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+      - name: Upload part 07
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-part-07
+          path: parts/part-07
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+      - name: Upload part 08
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-part-08
+          path: parts/part-08
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+      - name: Upload part 09
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-part-09
+          path: parts/part-09
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+      - name: Upload part 10
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-part-10
+          path: parts/part-10
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+      - name: Upload part 11
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-part-11
+          path: parts/part-11
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+      - name: Upload part 12
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-part-12
+          path: parts/part-12
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+      - name: Upload part 13
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-part-13
+          path: parts/part-13
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+      - name: Upload part 14
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-part-14
+          path: parts/part-14
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+      - name: Upload part 15
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-part-15
+          path: parts/part-15
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+      - name: Upload part 16
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: transfer-143-part-16
+          path: parts/part-16
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
