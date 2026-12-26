@@ -38,6 +38,7 @@ class Controller(QObject):
     retained_changed = Signal(str)
     diagnostics_changed = Signal(object)
     test_result_changed = Signal(str)
+    microphone_refreshed = Signal(str)
 
     def __init__(self, settings, hardware):
         super().__init__()
@@ -208,6 +209,16 @@ class Controller(QObject):
                             await self._transcription_test()
                     finally:
                         self.session_pending = False
+                elif kind == "refresh_microphone":
+                    # Commands run serially, after any active capture has closed.
+                    try:
+                        from app.core.audio_capture import refresh_microphone
+
+                        name = refresh_microphone()
+                    except Exception as error:
+                        self.diagnostic.error(kind, error)
+                        name = ""
+                    self.microphone_refreshed.emit(name)
                 elif kind == "mic_test":
                     await self._microphone_test()
                 elif kind == "clear_retained":

@@ -19,6 +19,11 @@ from app.ui.caption_button import CaptionButton
 LANGS = {"fr": "Français", "en": "English", "es": "Español", "it": "Italiano"}
 ROWS = """Masquer l’orbe|Hide orb|Ocultar orbe|Nascondi sfera
 Afficher l’orbe|Show orb|Mostrar orbe|Mostra sfera
+Actualisation après la dictée…|Refreshing after dictation…|Se actualizará al terminar el dictado…|Aggiornamento dopo la dettatura…
+Actualisation du microphone…|Refreshing microphone…|Actualizando el micrófono…|Aggiornamento microfono…
+Actualiser le microphone|Refresh microphone|Actualizar micrófono|Aggiorna microfono
+Microphone par défaut|Default microphone|Micrófono predeterminado|Microfono predefinito
+Vérifiez le microphone par défaut dans Windows.|Check the default microphone in Windows.|Comprueba el micrófono predeterminado de Windows.|Controlla il microfono predefinito di Windows.
 Dictée locale|Local dictation|Dictado local|Dettatura locale
 Dictionnaire|Dictionary|Diccionario|Dizionario
 Préférences|Preferences|Preferencias|Preferenze

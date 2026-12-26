@@ -24,6 +24,11 @@ def menu_icon(name):
             painter.drawEllipse(QRectF(7, 7, 6, 6))
             painter.drawLine(10, 1, 10, 4)
             painter.drawLine(10, 16, 10, 19)
+        elif name == "microphone":
+            painter.drawRoundedRect(QRectF(7, 1, 6, 11), 3, 3)
+            painter.drawArc(QRectF(4, 3, 12, 12), 180 * 16, 180 * 16)
+            painter.drawLine(10, 15, 10, 18)
+            painter.drawLine(7, 18, 13, 18)
         elif name == "copy":
             painter.drawRoundedRect(QRectF(6.5, 6.5, 10, 11), 1.5, 1.5)
             painter.drawLine(3, 13, 3, 3)

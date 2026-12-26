@@ -120,7 +120,7 @@ def test_drag_survives_restart_resize_and_monitor_change(monkeypatch, tmp_path):
     hub.manual_position = QPoint(462, 502)
     hub.mouseReleaseEvent(SimpleNamespace(button=lambda: Qt.LeftButton, accept=lambda: None))
     hub.set_state("Écoute…")
-    assert hub.pos() == QPoint(394, 498)
+    assert hub.pos() == module.bottom_center(hub.size(), area)
     hub.set_state("Prêt")
     assert hub.pos() == QPoint(462, 502)
     hub.set_state("Fermé")

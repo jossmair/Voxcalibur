@@ -7,6 +7,17 @@ import sounddevice as sd
 import soxr
 
 
+def refresh_microphone():
+    """Called by the serialized capture worker while no stream is open."""
+    if sd._initialized:
+        sd._terminate()
+    sd._initialize()
+    device = sd.query_devices(None, "input")
+    if device["max_input_channels"] < 1:
+        raise RuntimeError("Aucun microphone disponible.")
+    return device["name"]
+
+
 class AudioCapture:
     """PortAudio callback copies only; resampling and network run in the worker."""
 

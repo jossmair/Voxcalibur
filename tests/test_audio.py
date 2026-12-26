@@ -124,3 +124,31 @@ def test_logon_recovery_can_be_cancelled(monkeypatch):
     monkeypatch.setattr(capture, "_open", fail)
     monkeypatch.setattr(sd, "_terminate", lambda: pytest.fail("cancelled"))
     capture.start()
+
+
+def test_manual_microphone_refresh(monkeypatch):
+    from app.core import audio_capture
+
+    calls = []
+    sd = audio_capture.sd
+    monkeypatch.setattr(sd, "_initialized", 1)
+    monkeypatch.setattr(sd, "_terminate", lambda: calls.append("close"))
+    monkeypatch.setattr(sd, "_initialize", lambda: calls.append("refresh"))
+    monkeypatch.setattr(sd, "query_devices", lambda *args: {
+        "max_input_channels": 1, "name": "Test microphone"
+    })
+    assert audio_capture.refresh_microphone() == "Test microphone"
+    assert calls == ["close", "refresh"]
+
+
+def test_manual_microphone_refresh_refuses_no_input(monkeypatch):
+    from app.core import audio_capture
+
+    sd = audio_capture.sd
+    monkeypatch.setattr(sd, "_initialized", 0)
+    monkeypatch.setattr(sd, "_initialize", lambda: None)
+    monkeypatch.setattr(sd, "query_devices", lambda *args: {
+        "max_input_channels": 0, "name": "No microphone"
+    })
+    with pytest.raises(RuntimeError, match="Aucun microphone"):
+        audio_capture.refresh_microphone()

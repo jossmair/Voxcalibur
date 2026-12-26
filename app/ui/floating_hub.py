@@ -76,7 +76,7 @@ class FloatingHub(QWidget):
             position = (QPoint(max(area.left(), area.right() + 1 - self.width() - 16),
                                max(area.top(), area.bottom() + 1 - self.height() - 16))
                         if self.compacted else bottom_center(self.size(), area))
-            if self.settings.hub_position is not None:
+            if self.compacted and self.settings.hub_position is not None:
                 x, y = self.settings.hub_position
                 position = self.bounded(QPoint(
                     area.left() + round(x * area.width() / 100000) - self.width() // 2,
@@ -290,7 +290,7 @@ class FloatingHub(QWidget):
             clicked = self.drag_origin is not None and not self.dragged
             self.drag_origin = None
             self.last_active = self.clock()
-            if self.dragged and self.manual_area and self.manual_position is not None:
+            if self.compacted and self.dragged and self.manual_area and self.manual_position is not None:
                 area = self.manual_area
                 center = self.manual_position - area.topLeft() + QPoint(self.width() // 2, self.height() // 2)
                 self.settings.hub_position = (

@@ -1,0 +1,386 @@
+name: Build Voxcalibur 1.4.4 microphone refresh release
+on:
+  push:
+    branches: [release/voxcalibur-1.4.4]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      PYTHONUTF8: '1'
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
+      - name: Validate source and build
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Path reports | Out-Null
+          $env:VOXCALIBUR_DATA = Join-Path $env:RUNNER_TEMP 'vox-validation'
+          python -m pip install -r requirements-lock.txt
+          python -m ruff check .
+          python -m pytest -q --junitxml=reports/pytest.xml -o faulthandler_timeout=60
+          python -m PyInstaller --noconfirm Voxcalibur.spec
+          tar.exe -a -cf reports/Voxcalibur-1.4.4-app-only.zip -C dist/Voxcalibur-1.4.4 .
+      - name: Preserve the compiled application for Store packaging
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-app-only
+          path: reports/Voxcalibur-1.4.4-app-only.zip
+          if-no-files-found: error
+      - name: Assemble verified offline models and the installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $old = Join-Path $env:RUNNER_TEMP 'vox-offline-base'
+          New-Item -ItemType Directory -Path $old | Out-Null
+          gh release download v1.4.0 -R jossmair/Voxcalibur --pattern Voxcalibur-1.4.0-Portable.zip --dir $old
+          $portable = Join-Path $old 'Voxcalibur-1.4.0-Portable.zip'
+          if ((Get-FileHash -LiteralPath $portable -Algorithm SHA256).Hash -ine '8c6917eaeabf44f9d8836c61e20d04ff54cd9d1da674fb2debbfc96df23295ec') { throw 'Incorrect base archive digest' }
+          @'
+          from pathlib import Path, PurePosixPath
+          import stat, sys, zipfile
+          archive, dest = map(Path, sys.argv[1:])
+          with zipfile.ZipFile(archive) as source:
+              for item in source.infolist():
+                  name = PurePosixPath(item.filename)
+                  if not name.parts or name.parts[0] not in {"models", "runtimes", "bundle.json"}:
+                      continue
+                  if name.is_absolute() or ".." in name.parts or "\\" in item.filename or ":" in item.filename or stat.S_ISLNK(item.external_attr >> 16):
+                      raise ValueError(item.filename)
+                  source.extract(item, dest)
+          '@ | python - $portable $old
+          Remove-Item -LiteralPath $portable
+          $env:VOXCALIBUR_BUNDLE = $old
+          $guidance = @(Get-ChildItem -LiteralPath (Join-Path $old 'runtimes') -Recurse -Filter parakeet-context-sm75.dll -File)
+          if ($guidance.Count -ne 1) { throw 'Verified recognition guidance binary missing' }
+          python -m scripts.package_turnkey --recognition-runtime ($guidance[0].FullName)
+          Remove-Item Env:\VOXCALIBUR_BUNDLE
+      - name: Produce verified Store package
+        id: store_build
+        continue-on-error: false
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'MSVC not available' }
+          Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          pwsh -File installer/msix/package-icon-refresh.ps1 -ApplicationRoot dist/Voxcalibur-1.4.4 -OutputPath reports/Voxcalibur-1.4.4.0-x64-store.msix
+      - name: Build installer and portable archives
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m scripts.package_installer
+          python -m scripts.package_release
+      - name: Verify the portable and the installer in an isolated profile
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:VOXCALIBUR_DATA = Join-Path $env:RUNNER_TEMP 'vox-portable-smoke'
+          python -c "import subprocess,pathlib; exe=pathlib.Path('dist/Voxcalibur-1.4.4/Voxcalibur.exe').resolve(); subprocess.run([str(exe),'--smoke-test'],check=True,timeout=90)"
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'vox-install-local'
+          $env:APPDATA = Join-Path $env:RUNNER_TEMP 'vox-install-roaming'
+          $env:VOXCALIBUR_DATA = Join-Path $env:RUNNER_TEMP 'vox-install-data'
+          $env:VOXCALIBUR_INSTALLER_TEST = '1'
+          python -c "import pathlib, subprocess; exe=pathlib.Path('dist/Installation-Voxcalibur-1.4.4/Installer-Voxcalibur.exe').resolve(); subprocess.run([str(exe),'--self-test-install',str(pathlib.Path('reports/install.json').resolve())],check=True,timeout=480)"
+          $r = Get-Content reports/install.json -Raw | ConvertFrom-Json
+          if (-not ($r.installed -and $r.application_smoke_exit -eq 0 -and $r.uninstaller_present -and $r.application_removed)) { throw 'Installer validation failed' }
+          @'
+          from pathlib import Path
+          import hashlib, zipfile
+          p=Path("dist")
+          for line in (p/"SHA256SUMS.txt").read_text().splitlines():
+              expected, name = line.split()
+              f = p/name
+              assert 0 < f.stat().st_size < 2**31, name
+              with f.open("rb") as stream:
+                  assert hashlib.file_digest(stream, "sha256").hexdigest() == expected, name
+              with zipfile.ZipFile(f) as z:
+                  assert z.testzip() is None, name
+          '@ | python -
+      - name: Preserve verification reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-verification
+          path: |
+            reports/*.xml
+            reports/*.json
+          if-no-files-found: warn
+      - name: Split the verified Store package into transferable parts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path reports/store-parts | Out-Null
+          @'
+          from pathlib import Path
+          import hashlib, json
+          source = Path("reports/Voxcalibur-1.4.4.0-x64-store.msix")
+          dest = Path("reports/store-parts")
+          parts = []
+          with source.open("rb") as stream:
+              while data := stream.read(96*1024*1024):
+                  p = dest / f"part-{len(parts):02d}.bin"
+                  p.write_bytes(data)
+                  parts.append({"name": p.name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+          with source.open("rb") as stream:
+              digest = hashlib.file_digest(stream, "sha256").hexdigest()
+          assert len(parts) <= 23
+          (dest/"manifest.json").write_text(json.dumps({"name":source.name,"size":source.stat().st_size,"sha256":digest,"parts":parts},indent=2))
+          '@ | python -
+      - name: Preserve Store transfer manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-manifest
+          path: reports/store-parts/manifest.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 00
+        if: hashFiles('reports/store-parts/part-00.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-00
+          path: reports/store-parts/part-00.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 01
+        if: hashFiles('reports/store-parts/part-01.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-01
+          path: reports/store-parts/part-01.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 02
+        if: hashFiles('reports/store-parts/part-02.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-02
+          path: reports/store-parts/part-02.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 03
+        if: hashFiles('reports/store-parts/part-03.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-03
+          path: reports/store-parts/part-03.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 04
+        if: hashFiles('reports/store-parts/part-04.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-04
+          path: reports/store-parts/part-04.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 05
+        if: hashFiles('reports/store-parts/part-05.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-05
+          path: reports/store-parts/part-05.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 06
+        if: hashFiles('reports/store-parts/part-06.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-06
+          path: reports/store-parts/part-06.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 07
+        if: hashFiles('reports/store-parts/part-07.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-07
+          path: reports/store-parts/part-07.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 08
+        if: hashFiles('reports/store-parts/part-08.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-08
+          path: reports/store-parts/part-08.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 09
+        if: hashFiles('reports/store-parts/part-09.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-09
+          path: reports/store-parts/part-09.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 10
+        if: hashFiles('reports/store-parts/part-10.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-10
+          path: reports/store-parts/part-10.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 11
+        if: hashFiles('reports/store-parts/part-11.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-11
+          path: reports/store-parts/part-11.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 12
+        if: hashFiles('reports/store-parts/part-12.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-12
+          path: reports/store-parts/part-12.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 13
+        if: hashFiles('reports/store-parts/part-13.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-13
+          path: reports/store-parts/part-13.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 14
+        if: hashFiles('reports/store-parts/part-14.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-14
+          path: reports/store-parts/part-14.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 15
+        if: hashFiles('reports/store-parts/part-15.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-15
+          path: reports/store-parts/part-15.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 16
+        if: hashFiles('reports/store-parts/part-16.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-16
+          path: reports/store-parts/part-16.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 17
+        if: hashFiles('reports/store-parts/part-17.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-17
+          path: reports/store-parts/part-17.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 18
+        if: hashFiles('reports/store-parts/part-18.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-18
+          path: reports/store-parts/part-18.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 19
+        if: hashFiles('reports/store-parts/part-19.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-19
+          path: reports/store-parts/part-19.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 20
+        if: hashFiles('reports/store-parts/part-20.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-20
+          path: reports/store-parts/part-20.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 21
+        if: hashFiles('reports/store-parts/part-21.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-21
+          path: reports/store-parts/part-21.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve Store transfer part 22
+        if: hashFiles('reports/store-parts/part-22.bin') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voxcalibur-1.4.4-store-part-22
+          path: reports/store-parts/part-22.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+      - name: Publish the checked archives
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag='v1.4.4'
+          gh release view $tag --repo jossmair/Voxcalibur *> $null
+          if ($LASTEXITCODE -eq 0) { throw 'A release already exists; refusing to overwrite it' }
+          gh release create $tag --repo jossmair/Voxcalibur --target "$env:GITHUB_SHA" --draft --title 'Voxcalibur 1.4.4 — Table Ronde' --notes-file docs/RELEASE-1.4.4.md
+          if ($LASTEXITCODE -ne 0) { throw 'Draft creation failed' }
+          $assets = @('dist/Voxcalibur-1.4.4-Installation.zip','dist/Voxcalibur-1.4.4-Portable.zip','dist/Voxcalibur-1.4.4-Sources.zip','dist/SHA256SUMS.txt')
+          foreach($asset in $assets) {
+            gh release upload $tag $asset --repo jossmair/Voxcalibur
+            if ($LASTEXITCODE -ne 0) { throw "Upload failed: $asset" }
+          }
+          $verified = gh release view $tag --repo jossmair/Voxcalibur --json isDraft,assets,targetCommitish,url | ConvertFrom-Json
+          if (-not $verified.isDraft -or $verified.targetCommitish -ne $env:GITHUB_SHA) { throw 'Draft target mismatch' }
+          foreach($asset in $assets) {
+            $local = Get-Item -LiteralPath $asset
+            $a = @($verified.assets | Where-Object { $_.name -eq $local.Name -and $_.size -eq $local.Length -and $_.state -eq 'uploaded' })
+            if ($a.Count -ne 1) { throw "Asset not verified: $asset" }
+          }
+          $verified.url
+          gh release edit $tag --repo jossmair/Voxcalibur --draft=false --latest
+          if ($LASTEXITCODE -ne 0) { throw 'Publication failed' }
+
+      - name: Report failed Store package validation separately
+        if: always() && steps.store_build.outcome != 'success'
+        shell: pwsh
+        run: throw 'Store MSIX candidate not verified; any completed installer/portable archives remain draft-only.'

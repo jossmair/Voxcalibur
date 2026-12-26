@@ -21,6 +21,7 @@ from app.ui.floating_hub import FloatingHub, bottom_center
 from app.ui.main_window import MainWindow
 from app.ui.premium import STYLE
 from app.ui.tray_menu import TrayMenu
+from app.ui.microphone_notice import MicrophoneNotice
 
 
 def asset(name):
@@ -142,7 +143,27 @@ def main():
 
     orb_action = menu.add_command("Masquer l’orbe", "hub", toggle_orb)
 
+    notice = MicrophoneNotice()
+
+    def request_refresh():
+        notice.display("Voxcalibur", window.t("Actualisation après la dictée…") if controller.session_pending
+                          else window.t("Actualisation du microphone…"))
+        controller.request("refresh_microphone")
+
+    refresh_action = menu.add_command(
+        window.t("Actualiser le microphone"), "microphone", request_refresh
+    )
+
+    def microphone_result(name):
+        if name:
+            notice.display(window.t("Microphone par défaut"), name)
+        else:
+            notice.display("Voxcalibur", window.t("Vérifiez le microphone par défaut dans Windows."))
+
+    controller.microphone_refreshed.connect(microphone_result)
+
     def update_orb_action():
+        refresh_action.setText(window.t("Actualiser le microphone"))
         orb_action.setText(window.t("Masquer l’orbe" if settings.hub_visible else "Afficher l’orbe"))
 
     menu.aboutToShow.connect(update_orb_action)

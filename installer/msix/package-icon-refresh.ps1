@@ -11,7 +11,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $Root 'Voxcalibur.exe') -PathType Le
     throw 'Build the verified application first.'
 }
 $Version = (& python -c "from app import __version__;print(__version__)").Trim()
-if ($LASTEXITCODE -ne 0 -or $Version -ne '1.4.3') { throw 'Unexpected app version.' }
+if ($LASTEXITCODE -ne 0 -or $Version -ne '1.4.4') { throw 'Unexpected app version.' }
 $Stage = Join-Path ([IO.Path]::GetTempPath()) ('voxcalibur-icons-' + [Guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $Stage | Out-Null
 # Hardlinks avoid duplicating the offline model bundle; no source files are edited.
@@ -86,7 +86,7 @@ with zipfile.ZipFile(package) as z:
     manifest = ET.fromstring(z.read("AppxManifest.xml"))
     f = "{http://schemas.microsoft.com/appx/manifest/foundation/windows10}"
     desktop = "{http://schemas.microsoft.com/appx/manifest/desktop/windows10}"
-    assert manifest.find(f+"Identity").attrib["Version"] == "1.4.3.0"
+    assert manifest.find(f+"Identity").attrib["Version"] == "1.4.4.0"
     assert manifest.find(f+"Identity").attrib["Name"] == "JossTice.Voxcalibur"
     task = manifest.find(".//"+desktop+"StartupTask")
     assert task is not None and task.get("Enabled") == "false"
