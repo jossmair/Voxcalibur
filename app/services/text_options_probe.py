@@ -14,6 +14,9 @@ import subprocess
 def probe(output):
     vocabulary = [{"name": "Josselin", "aliases": ["Jocelyn"]}, {"name": "Les Deux Alpes", "aliases": []}]
     checks = {}
+    initial = TextPostprocessor([{"name": "au revoir", "aliases": ["aurevoir"]}], "original", False)
+    checks["dictionary_initial_capital"] = initial.apply("aurevoir demain") == "Au revoir demain"
+    checks["dictionary_mid_sentence_case"] = initial.apply("je dis aurevoir") == "je dis au revoir"
     checks["original_numbers"] = (
         TextPostprocessor([], "original", False).apply(
             "Les dix-sept personnes portent vingt kilogrammes demain."

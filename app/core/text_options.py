@@ -247,37 +247,46 @@ class Vocabulary:
         )
 
     @staticmethod
-    def replace_matches(text, pattern, replacement):
+    def replace_matches(text, pattern, replacement, *, capitalize_initial=False):
         if not pattern.terms:
             return text
         output, position = [], 0
         for start, end, term in pattern.matches(text):
-            output.extend((text[position:start], replacement(text[start:end], term)))
+            # A correction at the beginning of a dictation is a sentence
+            # start, even if the recognizer supplied a lowercase alias or a
+            # number. Opening punctuation is not a preceding word.
+            initial = capitalize_initial and position == 0 and all(
+                char.isspace() or char in "«“‘\"'([{—–-" for char in text[:start]
+            )
+            output.extend((text[position:start], replacement(text[start:end], term, initial)))
             position = end
         output.append(text[position:])
         return "".join(output)
 
-    def replacement(self, original, term):
+    def replacement(self, original, term, initial=False):
         canonical = self.replacements[term]
+        # Capitalize only the first letter; preserve all remaining spelling.
+        if initial and canonical[0].isalpha():
+            return canonical[0].upper() + canonical[1:]
         # Keep the initial capital supplied by the recognizer for lowercase terms.
         if canonical.islower() and original[:1].isupper():
             return canonical[0].upper() + canonical[1:]
         return canonical
 
-    def correct(self, text):
-        return self.replace_matches(text, self.pattern, self.replacement)
+    def correct(self, text, *, capitalize_initial=False):
+        return self.replace_matches(text, self.pattern, self.replacement, capitalize_initial=capitalize_initial)
 
-    def protect(self, text, saved=None, phrases=False):
+    def protect(self, text, saved=None, phrases=False, *, capitalize_initial=False):
         if saved is None:
             saved = {}
 
-        def mask(original, term):
+        def mask(original, term, initial):
             token = "\ue000" + chr(0xF0000 + len(saved)) + "\ue001"
-            saved[token] = self.replacement(original, term) if phrases else original
+            saved[token] = self.replacement(original, term, initial) if phrases else original
             return token
 
         pattern = self.phrase_pattern if phrases else self.names_pattern
-        return self.replace_matches(text, pattern, mask), saved
+        return self.replace_matches(text, pattern, mask, capitalize_initial=capitalize_initial), saved
 
 
 NUMERIC = re.compile(r"(?<!\w)[+-]?\d+(?:(?:[ \u00a0\u202f]+\d+)|(?:[.,:/-]\d+))*(?!\w)")
@@ -363,9 +372,9 @@ class TextPostprocessor:
         text, opaque = protect_urls(text)
         saved = {}
         if french and self.abbreviate_units:
-            text, saved = self.vocabulary.protect(text, saved, phrases=True)
+            text, saved = self.vocabulary.protect(text, saved, phrases=True, capitalize_initial=True)
             text = abbreviate(text, self.number_style)
-        text = self.vocabulary.correct(text)
+        text = self.vocabulary.correct(text, capitalize_initial=True)
         text, saved = self.vocabulary.protect(text, saved)
         if french and self.number_style == "words":
             text = NUMERIC.sub(number_in_words, text)
