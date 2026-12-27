@@ -8,28 +8,37 @@ from app.core.text_options import normalize_vocabulary
 def recognition_phrases(entries):
     """Bound native work and prioritize recently added personal names over cities."""
     normalized = normalize_vocabulary(entries)
-    selected = []
-    seen = set()
+    # Reserve room for original spellings before spending the native graph
+    # budget on case variants. Corrections still cover all entries.
+    names = []
     size = 0
-    for category in ("proper_name", "city"):
+    for category in ("proper_name", "city", "product", "technical", None):
         for entry in normalized:
             if entry.get("category") != category:
                 continue
             name = unicodedata.normalize("NFC", entry["name"])
             if len(name) > 96 or any(unicodedata.category(c).startswith("C") for c in name):
                 continue
-            if sum(c.isalpha() for c in name) < 3:
+            extra = len(name.encode("utf-8")) + 1
+            if sum(c.isalpha() for c in name) >= 3 and size + extra <= 24000:
+                names.append(name)
+                size += extra
+            if len(names) == 768:
+                return tuple(names)
+
+    phrases = []
+    seen = set(names)
+    for name in names:
+        phrases.append(name)
+        for variant in (name.lower(), name.title()):
+            if variant in seen or len(seen) >= 768:
                 continue
-            for variant in (name, name.lower(), name.title()):
-                if variant in seen:
-                    continue
-                extra = len(variant.encode("utf-8")) + 1
-                if len(selected) >= 768 or size + extra > 24000:
-                    return tuple(selected)
-                selected.append(variant)
+            extra = len(variant.encode("utf-8")) + 1
+            if size + extra <= 24000:
+                phrases.append(variant)
                 seen.add(variant)
                 size += extra
-    return tuple(selected)
+    return tuple(phrases)
 
 
 class NativeRecognitionVocabulary:

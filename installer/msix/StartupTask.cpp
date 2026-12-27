@@ -5,6 +5,8 @@
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.ApplicationModel.h>
 #include <filesystem>
+#include <winrt/Windows.Foundation.Collections.h>
+#include <winrt/Windows.Services.Store.h>
 #include <string>
 #include "StartupPolicy.h"
 
@@ -31,6 +33,17 @@ int LaunchMinimized() {
 
 int TaskAction(std::wstring_view action) {
     using winrt::Windows::ApplicationModel::StartupTask;
+    if (action == L"--check-update" || action == L"--install-update") {
+        using namespace winrt::Windows::Services::Store;
+        winrt::init_apartment(winrt::apartment_type::multi_threaded);
+        auto store = StoreContext::GetDefault();
+        auto updates = store.GetAppAndOptionalStorePackageUpdatesAsync().get();
+        if (!updates.Size()) return 0;
+        if (action == L"--check-update") return 10;
+        if (!store.CanSilentlyDownloadStorePackageUpdates()) return 11;
+        auto result = store.TrySilentDownloadAndInstallStorePackageUpdatesAsync(updates).get();
+        return result.OverallState() == StorePackageUpdateState::Completed ? 0 : 11;
+    }
     if (action != L"--status" && action != L"--enable" && action != L"--disable") return 100;
     // Full-trust desktop task, not UWP UI consent. The short-lived MTA
     // helper keeps the actual application's Qt thread responsive.

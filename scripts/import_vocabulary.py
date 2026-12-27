@@ -34,6 +34,10 @@ def merge_entries(existing, imported):
             merged[identity] = {"name": entry["name"], "aliases": []}
         if "category" in entry and "category" not in merged[identity]:
             merged[identity]["category"] = entry["category"]
+        for field in ("variants", "excluded"):
+            if field in entry:
+                current = merged[identity].setdefault(field, [])
+                current.extend(value for value in entry[field] if value not in current)
         aliases = merged[identity]["aliases"]
         for alias in entry["aliases"]:
             if key(alias) != identity and alias not in aliases:

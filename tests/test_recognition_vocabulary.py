@@ -30,7 +30,7 @@ def test_guidance_keeps_canonical_names_and_cities_and_never_boosts_error_aliase
         {"name": "outil", "category": "technical"},
         {"name": "Produit", "category": "product"},
     ])
-    assert phrases == ("Josselin", "josselin", "Chantonnay", "chantonnay")
+    assert phrases == ("Josselin", "josselin", "Chantonnay", "chantonnay", "Produit", "produit", "outil", "Outil")
     assert "Jocelyn" not in phrases
 
 

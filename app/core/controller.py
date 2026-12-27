@@ -14,7 +14,7 @@ from app.core.focus_manager import FocusManager, TargetError
 from app.core.hotkeys import trigger_spec
 from app.core.state_machine import State, StateMachine
 from app.core.text import TextFormatter, TextLedger
-from app.core.text_options import TextPostprocessor, normalize_vocabulary, short_dictation
+from app.core.text_options import TextPostprocessor
 from app.core.text_injector import TextInjector
 from app.services.engine_manager import EngineManager
 from app.services.diagnostics import Diagnostics
@@ -43,13 +43,10 @@ class Controller(QObject):
     def __init__(self, settings, hardware):
         super().__init__()
         self.settings, self.hardware = replace(settings), hardware
-        self.text_processor = TextPostprocessor(
-            settings.vocabulary,
-            settings.number_style,
-            settings.abbreviate_units,
-            settings.short_dictation_unpunctuated,
-        )
+        self.text_processor = TextPostprocessor.from_settings(settings)
         self.commands = queue.Queue(maxsize=16)
+        self.latest_options = None
+        self._options_lock = threading.Lock()
         self.stop_requested = threading.Event()
         self.shutdown = threading.Event()
         self.machine = StateMachine()
@@ -64,6 +61,17 @@ class Controller(QObject):
         self.thread.start()
 
     def request(self, kind, value=None):
+        if kind == "text_options":
+            # Make the saved corrections available before a running dictation ends.
+            processor = TextPostprocessor(
+                value.get("vocabulary", self.settings.vocabulary),
+                value.get("number_style", self.settings.number_style),
+                value.get("abbreviate_units", self.settings.abbreviate_units),
+                value.get("short_dictation_unpunctuated", self.settings.short_dictation_unpunctuated),
+            )
+            with self._options_lock:
+                self.latest_options = processor
+            value = {**value, "_snapshot": True}
         if kind == "manual_input":
             # Clicking or typing can choose the eventual insertion point. Only
             # the dictation shortcut ends capture; no editor is pinned at start.
@@ -93,6 +101,9 @@ class Controller(QObject):
         try:
             self.commands.put_nowait((kind, value))
         except queue.Full:
+            if kind == "text_options":
+                # The worker also consumes the latest snapshot between commands.
+                return
             if kind == "toggle":
                 self.session_pending = False
             self.error.emit("Trop de commandes en attente.")
@@ -159,50 +170,59 @@ class Controller(QObject):
         if update and active.ready:
             await update(self.settings.vocabulary)
 
+    async def _sync_text_options(self, options=None):
+        with self._options_lock:
+            processor = self.latest_options
+            if processor is not None:
+                self.text_processor = processor
+                self.latest_options = None
+            elif options is not None and "_snapshot" not in options:
+                # Also accept commands from the headless validation tools.
+                self.text_processor = TextPostprocessor(
+                    options.get("vocabulary", self.settings.vocabulary),
+                    options.get("number_style", self.settings.number_style),
+                    options.get("abbreviate_units", self.settings.abbreviate_units),
+                    options.get("short_dictation_unpunctuated", self.settings.short_dictation_unpunctuated),
+                )
+            else:
+                return
+        processor = self.text_processor
+        self.settings.vocabulary = processor.vocabulary.entries
+        self.settings.number_style = processor.number_style
+        self.settings.abbreviate_units = processor.abbreviate_units
+        self.settings.short_dictation_unpunctuated = processor.short_dictation_unpunctuated
+        await self._update_recognition_vocabulary()
+
     async def _process_commands(self):
         while not self.shutdown.is_set():
             try:
                 kind, value = self.commands.get_nowait()
             except queue.Empty:
-                await asyncio.sleep(0.03)
-                continue
+                if self.latest_options is None:
+                    await asyncio.sleep(0.03)
+                    continue
+                kind, value = "text_options", None
             try:
                 if kind == "quit":
                     break
                 if kind == "configure":
-                    self.settings = replace(value)
-                    self.text_processor = TextPostprocessor(
-                        self.settings.vocabulary,
-                        self.settings.number_style,
-                        self.settings.abbreviate_units,
-                        self.settings.short_dictation_unpunctuated,
-                    )
+                    # An older queued device change must not undo newer vocabulary.
+                    self.settings = replace(value, vocabulary=self.settings.vocabulary,
+                                            number_style=self.settings.number_style,
+                                            abbreviate_units=self.settings.abbreviate_units,
+                                            short_dictation_unpunctuated=self.settings.short_dictation_unpunctuated)
                     await self._prepare()
                     await self._update_recognition_vocabulary()
                 elif kind == "load":
                     await self._prepare()
                 elif kind == "text_options":
-                    self.settings.vocabulary = normalize_vocabulary(value.get("vocabulary", []))
-                    self.settings.number_style = value.get("number_style", self.settings.number_style)
-                    self.settings.abbreviate_units = value.get(
-                        "abbreviate_units",
-                        self.settings.abbreviate_units,
-                    )
-                    self.settings.short_dictation_unpunctuated = value.get(
-                        "short_dictation_unpunctuated", self.settings.short_dictation_unpunctuated
-                    )
-                    self.text_processor = TextPostprocessor(
-                        self.settings.vocabulary,
-                        self.settings.number_style,
-                        self.settings.abbreviate_units,
-                        self.settings.short_dictation_unpunctuated,
-                    )
-                    await self._update_recognition_vocabulary()
+                    await self._sync_text_options(value)
                 elif kind in ("toggle", "transcription_test"):
                     if kind == "transcription_test":
                         self.stop_requested.clear()
                     self.session_pending = True
                     try:
+                        await self._sync_text_options()
                         if kind == "toggle":
                             await self._dictate()
                         else:
@@ -369,10 +389,8 @@ class Controller(QObject):
         if self.ledger.finalized:
             return
         text = "".join(self.ledger.pending)
-        if self.settings.language == "fr-FR":
-            text = self.text_processor.apply(text)
-        elif self.settings.short_dictation_unpunctuated:
-            text = short_dictation(text)
+        processor = self.latest_options or self.text_processor
+        text = processor.apply(text, self.settings.language)
         self.ledger.pending[:] = [text] if text else []
         self.ledger.confirmed[:] = [text] if text else []
         self.ledger.finalized = True

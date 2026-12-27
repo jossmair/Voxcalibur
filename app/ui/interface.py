@@ -17,7 +17,62 @@ from app.ui.premium import asset, Chrome
 from app.ui.caption_button import CaptionButton
 
 LANGS = {"fr": "Français", "en": "English", "es": "Español", "it": "Italiano"}
-ROWS = """Masquer l’orbe|Hide orb|Ocultar orbe|Nascondi sfera
+ROWS = """Rechercher un mot ou une erreur…|Search words or errors…|Buscar palabra o error…|Cerca parola o errore…
+Mot correct|Word|Palabra|Parola
+Erreurs|Errors|Errores|Errori
+mot|word|palabra|parola
+mots|words|palabras|parole
+Filtrer les variantes…|Filter variants…|Filtrar variantes…|Filtra varianti…
+Cliquez pour exclure ou rétablir.|Click to exclude or restore.|Pulsa para excluir o restaurar.|Clicca per escludere o ripristinare.
+Activez cette option pour proposer des variantes à partir du mot et de ses erreurs.|Enable to suggest variants of this word and its errors.|Activa para sugerir variantes de la palabra y sus errores.|Attiva per suggerire varianti della parola e dei suoi errori.
+Aucun résultat|No matches|Sin resultados|Nessun risultato
+Nouveau mot|New word|Nueva palabra|Nuova parola
+Saisissez votre premier mot à droite.|Enter your first word on the right.|Escribe la primera palabra a la derecha.|Inserisci la prima parola a destra.
+Ex. Boccareno|E.g. Boccareno|Ej. Boccareno|Es. Boccareno
+Saisissez un mot dans la liste.|Enter a word in the list.|Escribe una palabra en la lista.|Inserisci una parola nella lista.
+Saisissez le mot correct|Enter the correct word|Escribe la palabra correcta|Inserisci la parola corretta
+Aucune erreur saisie|No errors entered|Sin errores|Nessun errore
+Une erreur par ligne|One error per line|Un error por línea|Un errore per riga
+Chiffres et lettres|Numbers and words|Cifras y letras|Cifre e lettere
+Nombres en français dans une expression, par exemple six juin et 6 juin. Attention aux dates.|French numbers in phrases, e.g. six juin and 6 juin. Check dates.|Números en francés en frases, como six juin y 6 juin. Revisa las fechas.|Numeri francesi nelle frasi, come six juin e 6 juin. Verifica le date.
+Tester le dictionnaire|Test dictionary|Probar diccionario|Prova dizionario
+Texte reconnu par Parakeet|Text recognized by Parakeet|Texto reconocido por Parakeet|Testo riconosciuto da Parakeet
+Texte après correction|Corrected text|Texto corregido|Testo corretto
+Formes actives|Active forms|Formas activas|Forme attive
+Cliquez pour exclure ou rétablir une forme.|Click to exclude or restore a form.|Pulsa para excluir o restaurar una forma.|Clicca per escludere o ripristinare una forma.
+Aucune variante pour ces réglages.|No variants for these settings.|Sin variantes con estos ajustes.|Nessuna variante con queste opzioni.
+Choisissez au moins une option.|Choose at least one option.|Elige al menos una opción.|Scegli almeno un’opzione.
+Une même forme désigne plusieurs mots|This form matches several words|Esta forma corresponde a varias palabras|Questa forma corrisponde a più parole
+Dictionnaire enregistré|Dictionary saved|Diccionario guardado|Dizionario salvato
+Les corrections sont actives.|Corrections are active.|Correcciones activas.|Correzioni attive.
+Annuler la suppression|Undo deletion|Deshacer eliminación|Annulla eliminazione
+Écarter les modifications|Discard changes|Descartar cambios|Ignora modifiche
+Modifications en attente|Unsaved changes|Cambios pendientes|Modifiche in sospeso
+Continuer à modifier|Keep editing|Seguir editando|Continua a modificare
+Modifier le mot|Edit word|Editar palabra|Modifica parola
+Formes ambiguës ignorées|Ambiguous forms skipped|Formas ambiguas omitidas|Forme ambigue ignorate
+Aperçu des variantes générées|Generated variants|Variantes generadas|Varianti generate
+Double-cliquez sur une erreur pour ajouter des variantes ou tester une phrase.|Double-click an error to add variants or test a sentence.|Haz doble clic en un error para añadir variantes o probar una frase.|Fai doppio clic su un errore per aggiungere varianti o provare una frase.
+Variantes|Variants|Variantes|Varianti
+Erreurs possibles · une par ligne|Possible errors · one per line|Errores posibles · uno por línea|Errori possibili · uno per riga
+Variantes automatiques|Automatic variants|Variantes automáticas|Varianti automatiche
+Mots séparés ou collés|Word spacing|Separación|Spaziatura
+Consonnes doubles|Double consonants|Consonantes dobles|Consonanti doppie
+Sons proches|Similar sounds|Sonidos similares|Suoni simili
+Tester une phrase avant enregistrement|Try a sentence before saving|Probar antes de guardar|Prova prima di salvare
+Appliquer|Apply|Aplicar|Applica
+Annuler|Cancel|Cancelar|Annulla
+Rechercher une mise à jour|Check for updates|Buscar actualizaciones|Cerca aggiornamenti
+Installer la mise à jour|Install update|Instalar actualización|Installa aggiornamento
+Voxcalibur est à jour.|Voxcalibur is up to date.|Voxcalibur está actualizado.|Voxcalibur è aggiornato.
+Recherche en cours…|Checking…|Buscando…|Ricerca…
+Mise à jour en cours…|Updating…|Actualizando…|Aggiornamento…
+Vérification…|Verifying…|Verificando…|Verifica…
+Échec de la mise à jour. Réessayez.|Update failed. Try again.|Actualización fallida. Inténtalo de nuevo.|Aggiornamento fallito. Riprova.
+Terminez la dictée en cours.|Finish dictation first.|Termina el dictado.|Termina la dettatura.
+Espace disque insuffisant.|Insufficient disk space.|Espacio insuficiente.|Spazio insufficiente.
+Mise à jour installée.|Update installed.|Actualización instalada.|Aggiornamento installato.
+Masquer l’orbe|Hide orb|Ocultar orbe|Nascondi sfera
 Afficher l’orbe|Show orb|Mostrar orbe|Mostra sfera
 Actualisation après la dictée…|Refreshing after dictation…|Se actualizará al terminar el dictado…|Aggiornamento dopo la dettatura…
 Actualisation du microphone…|Refreshing microphone…|Actualizando el micrófono…|Aggiornamento microfono…

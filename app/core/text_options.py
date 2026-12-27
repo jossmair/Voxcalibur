@@ -18,6 +18,9 @@ VOCABULARY_CATEGORIES = (
 CATEGORY_LABELS = dict(VOCABULARY_CATEGORIES)
 
 
+_FOLD_TRANSLATION = str.maketrans({"œ": "oe", "Œ": "OE", "’": "'", **dict.fromkeys("-‐‑–—", " ")})
+
+
 def folded(text):
     chars, starts, ends = [], [], []
     for index, char in enumerate(text):
@@ -25,29 +28,37 @@ def folded(text):
             if ends:
                 ends[-1] = index + 1
             continue
-        char = char.replace("œ", "oe").replace("Œ", "OE").replace("’", "'")
+        char = char.translate(_FOLD_TRANSLATION)
         for value in unicodedata.normalize("NFKD", char).casefold():
             if unicodedata.combining(value):
                 continue
-            chars.append(" " if value.isspace() or value in "-‐‑–—" else value)
+            chars.append(" " if value.isspace() else value)
             starts.append(index)
             ends.append(index + 1)
     return "".join(chars), starts, ends
 
 
 def key(text):
-    return " ".join(folded(text)[0].split())
+    # Vocabulary lookup needs no offsets. Only dictation requires the mapping in folded().
+    value = unicodedata.normalize("NFKD", text.translate(_FOLD_TRANSLATION)).casefold()
+    if not value.isascii():
+        value = "".join(c for c in value if not unicodedata.combining(c))
+    return " ".join(value.split())
+
+
+VARIANT_MODES = ("spacing", "double", "sounds", "numbers")
 
 
 def normalize_vocabulary(entries):
     result = []
+    grouped = {}
     for entry in entries if isinstance(entries, list) else []:
         if isinstance(entry, str):
             entry = {"name": entry, "aliases": []}
         if not isinstance(entry, dict) or not isinstance(entry.get("name"), str):
             continue
         name = entry["name"].strip()
-        if not name:
+        if not name or not key(name):
             continue
         aliases = entry.get("aliases", [])
         if not isinstance(aliases, list):
@@ -61,17 +72,147 @@ def normalize_vocabulary(entries):
         category = entry.get("category")
         if isinstance(category, str) and category in CATEGORY_LABELS:
             normalized["category"] = category
+        modes = entry.get("variants", [])
+        if isinstance(modes, list):
+            enabled = [m for m in VARIANT_MODES if m in modes]
+            if enabled:
+                normalized["variants"] = enabled
+        excluded = entry.get("excluded", [])
+        if isinstance(excluded, list):
+            blocked = sorted({key(text) for text in excluded if isinstance(text, str) and key(text)})
+            if blocked:
+                normalized["excluded"] = blocked
+        identity = unicodedata.normalize("NFC", name).casefold()
+        if identity in grouped:
+            previous = grouped[identity]
+            for field in ("aliases", "variants", "excluded"):
+                if field in normalized:
+                    values = list(dict.fromkeys(previous.get(field, []) + normalized[field]))
+                    if field == "variants":
+                        values = [mode for mode in VARIANT_MODES if mode in values]
+                    elif field == "excluded":
+                        values.sort()
+                    previous[field] = values
+            if "category" in normalized:
+                previous.setdefault("category", normalized["category"])
+            continue
+        grouped[identity] = normalized
         result.append(normalized)
     return result
 
 
-def pattern_for(terms):
-    if not terms:
-        return None
-    alternatives = [
-        r"\s+".join(re.escape(part) for part in term.split()) for term in sorted(terms, key=len, reverse=True)
-    ]
-    return re.compile(r"(?<!\w)(?:" + "|".join(alternatives) + r")(?!\w)")
+def number_variants(word):
+    """Only expand French numbers within a phrase, never an isolated quantity."""
+    if " " not in word:
+        return
+    if re.fullmatch(r"[a-z ]+", word):
+        converted = alpha2digit(word, "fr", threshold=0)
+        if re.search("[a-z]", converted) and re.search("[0-9]", converted):
+            yield key(converted)
+    for match in re.finditer(r"(?<!\S)(?:0|[1-9][0-9]{0,3})(?!\S)", word):
+        if re.search("[a-z]", word):
+            yield key(word[: match.start()] + num2words(int(match[0]), lang="fr") + word[match.end() :])
+
+
+def spelling_variants(word, modes):
+    if "double" in modes:
+        for match in re.finditer(r"(?<=[a-z])([bcdfglmnprstz])\1?(?=[a-z])", word):
+            i, j = match.span()
+            yield word[:i] + match[1] * (3 - (j - i)) + word[j:]
+    if "sounds" in modes:
+        for match in re.finditer(r"\b[cs](?=[eiy])", word):
+            yield word[: match.start()] + ("s" if match[0] == "c" else "c") + word[match.end() :]
+        for left, right in (
+            ("ph", "f"),
+            ("eau", "o"),
+            ("au", "o"),
+            ("ai", "e"),
+            ("an", "en"),
+            ("in", "ain"),
+            ("qu", "k"),
+            ("c", "k"),
+        ):
+            for source, target in ((left, right), (right, left)):
+                for match in re.finditer(source, word):
+                    i, j = match.span()
+                    if "c" in (source, target) and word[j : j + 1] in ("e", "i", "y"):
+                        continue
+                    yield word[:i] + target + word[j:]
+
+
+def automatic_variants(entry):
+    """Bounded generation, independent of exclusions so the UI can re-enable a form."""
+    modes = entry.get("variants", ())
+    if not modes:
+        return set()
+    originals = {key(v) for v in [entry["name"], *entry.get("aliases", [])]}
+    generated = set()
+    for word in originals:
+        if len(word) > 64:
+            continue
+        if "numbers" in modes:
+            generated.update(number_variants(word))
+        if not re.fullmatch("[a-z ']+", word):
+            continue
+        joined = word.replace(" ", "").replace("'", "")
+        if len(joined) < 5:
+            continue
+        alternatives = set(spelling_variants(word, modes))
+        generated.update(alternatives)
+        if "spacing" in modes:
+            generated.add(joined)
+            # Pair a single spelling change with a likely syllable break. Keep
+            # arbitrary splits for the explicit spellings only.
+            for i in range(2, len(joined) - 1):
+                generated.add(joined[:i] + " " + joined[i:])
+            for variant in alternatives:
+                if " " in variant or "'" in variant:
+                    continue
+                for i in range(2, len(variant) - 1):
+                    if variant[i] == variant[i - 1] or (
+                        variant[i - 1] in "aeiouy" and variant[i] not in "aeiouy"
+                    ):
+                        generated.add(variant[:i] + " " + variant[i:])
+    return generated - originals
+
+
+class TermIndex:
+    """Longest whole-term match, indexed by first token even for very large lexicons."""
+
+    def __init__(self, terms):
+        self.terms = terms
+        lengths = {}
+        for term in terms:
+            if term:
+                first = re.match(r"\w+|.", term)[0]
+                lengths.setdefault(first, set()).add(len(term))
+        self.lengths = {first: sorted(values, reverse=True) for first, values in lengths.items()}
+
+    def matches(self, text):
+        # Fold consecutive hyphens/spaces once while retaining original offsets.
+        normalized, starts, ends = folded(text)
+        if "  " in normalized:
+            indices = [i for i, c in enumerate(normalized) if c != " " or not i or normalized[i - 1] != " "]
+            normalized = "".join(normalized[i] for i in indices)
+            starts = [starts[i] for i in indices]
+            ends = [ends[i] for i in indices]
+        consumed = 0
+        for match in re.finditer(r"(?<!\w)(?:\w+|[^\s\w])", normalized):
+            start = match.start()
+            if start < consumed:
+                continue
+            first = match[0]
+            for length in self.lengths.get(first, ()):
+                end = start + length
+                if end > len(normalized):
+                    continue
+                if end < len(normalized) and (normalized[end].isalnum() or normalized[end] == "_"):
+                    continue
+                term = normalized[start:end]
+                if term in self.terms:
+                    yield starts[start], ends[end - 1], term
+                    consumed = end
+                    break
 
 
 class Vocabulary:
@@ -80,47 +221,63 @@ class Vocabulary:
         candidates = {}
         for entry in self.entries:
             for term in [entry["name"], *entry["aliases"]]:
-                candidates.setdefault(key(term), set()).add(entry["name"])
-        self.ambiguous = {term for term, names in candidates.items() if len(names) > 1}
+                if normalized := key(term):
+                    candidates.setdefault(normalized, set()).add(entry["name"])
+        explicit = self.explicit = set(candidates)
+        for entry in self.entries:
+            if "variants" not in entry:
+                continue
+            for variant in automatic_variants(entry) - explicit - set(entry.get("excluded", ())):
+                candidates.setdefault(variant, set()).add(entry["name"])
+        self.generated_conflicts = {k for k, v in candidates.items() if len(v) > 1 and k not in explicit}
+        for term in self.generated_conflicts:
+            del candidates[term]
+        self.conflicts = {term: sorted(names) for term, names in candidates.items() if len(names) > 1}
+        self.ambiguous = set(self.conflicts)
         self.replacements = {
             term: next(iter(names)) for term, names in candidates.items() if len(names) == 1 and term
         }
-        self.pattern = pattern_for(self.replacements)
-        self.names_pattern = pattern_for({key(entry["name"]) for entry in self.entries})
+        self.pattern = TermIndex(self.replacements)
+        names = {key(entry["name"]) for entry in self.entries}
+        self.names_pattern = TermIndex(names)
+        # Match complete personal phrases before optional unit abbreviation.
+        # A standalone « métré » must not shadow the unit in « un mètre ».
+        self.phrase_pattern = TermIndex(
+            {term for term in self.explicit if " " in term and term in self.replacements}
+        )
 
     @staticmethod
     def replace_matches(text, pattern, replacement):
-        if pattern is None:
+        if not pattern.terms:
             return text
-        normalized, starts, ends = folded(text)
         output, position = [], 0
-        for match in pattern.finditer(normalized):
-            start, end = starts[match.start()], ends[match.end() - 1]
-            output.extend((text[position:start], replacement(text[start:end], key(match.group()))))
+        for start, end, term in pattern.matches(text):
+            output.extend((text[position:start], replacement(text[start:end], term)))
             position = end
         output.append(text[position:])
         return "".join(output)
 
+    def replacement(self, original, term):
+        canonical = self.replacements[term]
+        # Keep the initial capital supplied by the recognizer for lowercase terms.
+        if canonical.islower() and original[:1].isupper():
+            return canonical[0].upper() + canonical[1:]
+        return canonical
+
     def correct(self, text):
-        def replacement(original, term):
-            canonical = self.replacements[term]
-            # A technical term entered in lowercase must not remove the
-            # capital supplied by the recognizer at the start of a sentence.
-            if canonical[:1].islower() and original[:1].isupper():
-                return canonical[0].upper() + canonical[1:]
-            return canonical
+        return self.replace_matches(text, self.pattern, self.replacement)
 
-        return self.replace_matches(text, self.pattern, replacement)
-
-    def protect(self, text):
-        saved = {}
+    def protect(self, text, saved=None, phrases=False):
+        if saved is None:
+            saved = {}
 
         def mask(original, term):
             token = "\ue000" + chr(0xF0000 + len(saved)) + "\ue001"
-            saved[token] = original
+            saved[token] = self.replacement(original, term) if phrases else original
             return token
 
-        return self.replace_matches(text, self.names_pattern, mask), saved
+        pattern = self.phrase_pattern if phrases else self.names_pattern
+        return self.replace_matches(text, pattern, mask), saved
 
 
 NUMERIC = re.compile(r"(?<!\w)[+-]?\d+(?:(?:[ \u00a0\u202f]+\d+)|(?:[.,:/-]\d+))*(?!\w)")
@@ -147,10 +304,12 @@ def restore(text, saved):
     return MASK.sub(lambda match: saved.get(match.group(), match.group()), text)
 
 
-def short_dictation(text):
+def short_dictation(text, protected=None):
     masked, saved = protect_urls(text)
-    words = re.findall(r"\d+(?:[.,:]\d+)*|[^\W\d_]+(?:['’‐‑-][^\W\d_]+)*", masked)
-    if len(words) + len(saved) >= 5:
+    countable = restore(masked, protected) if protected else masked
+    countable, urls = protect_urls(countable)
+    words = re.findall(r"\d+(?:[.,:]\d+)*|[^\W\d_]+(?:['’‐‑-][^\W\d_]+)*", countable)
+    if len(words) + len(saved) + len(urls) >= 5:
         return text
     chars = []
     for index, char in enumerate(masked):
@@ -190,15 +349,28 @@ class TextPostprocessor:
         self.abbreviate_units = abbreviate_units
         self.short_dictation_unpunctuated = short_dictation_unpunctuated
 
-    def apply(self, text):
+    @classmethod
+    def from_settings(cls, settings, entries=None):
+        return cls(
+            settings.vocabulary if entries is None else entries,
+            settings.number_style,
+            settings.abbreviate_units,
+            settings.short_dictation_unpunctuated,
+        )
+
+    def apply(self, text, language="fr-FR"):
+        french = language == "fr-FR"
         text, opaque = protect_urls(text)
-        if self.abbreviate_units:
+        saved = {}
+        if french and self.abbreviate_units:
+            text, saved = self.vocabulary.protect(text, saved, phrases=True)
             text = abbreviate(text, self.number_style)
         text = self.vocabulary.correct(text)
-        text, saved = self.vocabulary.protect(text)
-        if self.number_style == "words":
+        text, saved = self.vocabulary.protect(text, saved)
+        if french and self.number_style == "words":
             text = NUMERIC.sub(number_in_words, text)
-        elif self.number_style == "digits":
+        elif french and self.number_style == "digits":
             text = alpha2digit(text, "fr", threshold=2)
-        text = restore(restore(text, saved), opaque)
-        return short_dictation(text) if self.short_dictation_unpunctuated else text
+        if self.short_dictation_unpunctuated:
+            text = short_dictation(text, {**saved, **opaque})
+        return restore(restore(text, saved), opaque)

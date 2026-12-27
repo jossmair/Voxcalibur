@@ -19,6 +19,8 @@ from app.ui.vocabulary_dialog import VocabularyDialog
 
 class MainWindow(QMainWindow):
     trigger_changed = Signal(str)
+    portable_update = Signal(str)
+    dictionary_saved = Signal()
 
     def __init__(self, controller):
         super().__init__()
@@ -31,10 +33,11 @@ class MainWindow(QMainWindow):
         self.setAutoFillBackground(False)
         scene = RoundTable(self)
         self.setCentralWidget(scene)
-        self.setMinimumSize(780, 585)
+        self.setMinimumSize(680, 510)
         area = self.screen().availableGeometry()
-        width = min(1240, area.width() - 24, (area.height() - 30) * 4 // 3)
+        width = max(680, min(960, int(area.width() * .85), int(area.height() * 1.1)))
         self.resize(width, width * 3 // 4)
+        self.move(area.center() - self.rect().center())
         self.preferences_panel = QWidget(scene)
         self.status = label("Chargement…", "PageTitle")
         self.detail = label("Initialisation du moteur.", "Subtitle")
@@ -234,7 +237,9 @@ class MainWindow(QMainWindow):
             self,
             save_callback=lambda entries: self.save_text_options(vocabulary=entries),
         )
-        dialog.exec()
+        if dialog.exec():
+            self.dictionary_saved.emit()
+        dialog.deleteLater()
 
     def save_text_options(self, *_, vocabulary=None):
         candidate = replace(

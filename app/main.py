@@ -144,6 +144,9 @@ def main():
     orb_action = menu.add_command("Masquer l’orbe", "hub", toggle_orb)
 
     notice = MicrophoneNotice()
+    window.dictionary_saved.connect(
+        lambda: notice.display(window.t("Dictionnaire enregistré"), window.t("Les corrections sont actives."))
+    )
 
     def request_refresh():
         notice.display("Voxcalibur", window.t("Actualisation après la dictée…") if controller.session_pending
@@ -192,6 +195,14 @@ def main():
 
         poll()
 
+    next_version = None
+
+    def switch_portable(path):
+        nonlocal next_version
+        next_version = path
+        quit_app()
+
+    window.portable_update.connect(switch_portable)
     menu.add_command("Quitter Voxcalibur", "quit", quit_app)
     tray.setContextMenu(menu)
     hub.setContextMenuPolicy(Qt.CustomContextMenu)
@@ -320,8 +331,25 @@ def main():
                 dictionary_saved = dictionary.grab().save(
                     str(args.ui_snapshot.with_name(args.ui_snapshot.stem + "-dictionary.png"))
                 )
-                dictionary.table.item(0, 0).setText("Modification de validation")
+                # Exercise a populated editor without reading or writing user entries.
+                dictionary.name.setText("Rocareno")
+                dictionary.aliases.setPlainText("Roccareno\nRocarreno")
+                dictionary.auto.click()
+                dictionary.add_row("Ci-joint", "six juin, Si-joint", "technical", first=False, modes=["numbers"])
+                dictionary.add_row("Saint-Martin", "Saint Martin", "city", first=False)
+                dictionary.add_row("Montreuil", "Montreuil, Montreuille", "city", first=False)
+                dictionary.add_row("Voxcalibur", "Vox Calibur, Vox calibre", "product", first=False)
+                dictionary.add_row("Parakeet", "Para kit", "technical", first=False)
+                dictionary.table.setCurrentCell(0, 0)
+                dictionary.sample.setText("6 juin le devis pour Rocca Reno.")
+                dictionary.refresh_preview()
+                application.processEvents()
+                dictionary_preview = dictionary.preview_result.text() == "Ci-joint le devis pour Rocareno."
+                dictionary.grab().save(
+                    str(args.ui_snapshot.with_name(args.ui_snapshot.stem + "-dictionary-preview.png"))
+                )
                 dictionary.close_button.click()
+                dictionary.discard.click()
                 dictionary_closed_without_saving = not dictionary.isVisible() and dictionary.entries == []
                 dictionary.deleteLater()
                 snapshot_saved = main_saved and hub_saved and hub.isVisible()
@@ -353,6 +381,7 @@ def main():
                             "caption_icons": len(window.caption_buttons) == 3
                             and all(not button.text() for button in window.caption_buttons),
                             "dictionary_saved": dictionary_saved,
+                            "dictionary_preview": dictionary_preview,
                             "dictionary_closed_without_saving": dictionary_closed_without_saving,
                             "processing_saved": processing_saved,
                             "processing_animated": processing_animated,
@@ -405,6 +434,22 @@ def main():
         window.show()
     controller.request("load")
     code = application.exec()
+    if next_version:
+        import subprocess
+        import winreg
+        try:
+            subprocess.Popen([next_version, "--show"], cwd=Path(next_version).parent)
+        except OSError:
+            subprocess.Popen([sys.executable, "--show"])
+            return 1
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, autostart.RUN_KEY, 0,
+                                winreg.KEY_QUERY_VALUE | winreg.KEY_SET_VALUE) as run:
+                if winreg.QueryValueEx(run, autostart.VALUE)[0] == autostart.command():
+                    winreg.SetValueEx(run, autostart.VALUE, 0, winreg.REG_SZ,
+                                      subprocess.list2cmdline([next_version, "--minimized"]))
+        except OSError:
+            pass
     return (0 if snapshot_saved else 1) if args.ui_snapshot else code
 
 

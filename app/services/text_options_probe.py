@@ -68,6 +68,15 @@ def probe(output):
         {"name": f"Projet{i}", "aliases": [f"Project{i}"], "category": identity}
         for i, (identity, name) in enumerate(VOCABULARY_CATEGORIES)
     ]
+    personal = [
+        {"name": "Rocareno", "aliases": ["Roccareno", "Rocarreno"], "variants": ["double", "spacing", "sounds"]},
+        {"name": "Ci-joint", "aliases": ["six juin", "Si-joint"], "variants": ["numbers"]},
+    ]
+    checks["dictionary_parakeet_variants"] = (
+        TextPostprocessor(personal).apply("6 juin le devis pour Rocca Reno.") == "Ci-joint le devis pour Rocareno."
+    )
+    personal[0]["excluded"] = ["roka reno"]
+    checks["dictionary_exclusion"] = TextPostprocessor(personal).apply("Roka reno") == "Roka reno"
     checks["dictionary_categories_preserved"] = normalize_vocabulary(categorized) == categorized
     checks["categories_keep_correction_behavior"] = (
         TextPostprocessor(categorized).apply("Project0") == "Projet0"
