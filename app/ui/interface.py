@@ -70,6 +70,11 @@ Mise à jour en cours…|Updating…|Actualizando…|Aggiornamento…
 Vérification…|Verifying…|Verificando…|Verifica…
 Échec de la mise à jour. Réessayez.|Update failed. Try again.|Actualización fallida. Inténtalo de nuevo.|Aggiornamento fallito. Riprova.
 Terminez la dictée en cours.|Finish dictation first.|Termina el dictado.|Termina la dettatura.
+Mise à jour légère|Light update|Actualización ligera|Aggiornamento leggero
+Version complète|Full version|Versión completa|Versione completa
+Connexion à GitHub impossible.|Cannot reach GitHub.|No se puede conectar a GitHub.|Connessione a GitHub non riuscita.
+Archive non vérifiée. Installation annulée.|Verification failed. Install cancelled.|Verificación fallida. Instalación cancelada.|Verifica fallita. Installazione annullata.
+Moteur différent. Version complète requise.|Engine mismatch. Full version needed.|Motor distinto. Se requiere la versión completa.|Motore diverso. Serve la versione completa.
 Espace disque insuffisant.|Insufficient disk space.|Espacio insuficiente.|Spazio insufficiente.
 Mise à jour installée.|Update installed.|Actualización instalada.|Aggiornamento installato.
 Masquer l’orbe|Hide orb|Ocultar orbe|Nascondi sfera

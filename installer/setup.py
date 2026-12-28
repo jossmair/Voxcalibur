@@ -19,7 +19,7 @@ from tkinter import messagebox, ttk
 import winreg
 
 REGISTRY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Voxcalibur"
-VERSION = "1.4.0"
+VERSION = "1.4.7"
 RUN_REGISTRY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 UNINSTALL_VALUES = ("DisplayName", "DisplayVersion", "Publisher", "InstallLocation", "DisplayIcon", "UninstallString")
 
@@ -293,6 +293,23 @@ def install(destination, progress=lambda value: None):
             with zipfile.ZipFile(payload) as archive:
                 entries = archive.infolist()
                 names = [entry.filename for entry in entries]
+                reused = set(manifest.get("reuse", []))
+                if (len(set(names)) != len(names) or reused.intersection(names)
+                        or set(names) | reused != set(manifest["files"])):
+                    raise RuntimeError("Manifeste incomplet.")
+                for name in sorted(reused):
+                    original = (destination / name).resolve()
+                    target = (stage / name).resolve()
+                    if (not name.startswith(("models/", "runtimes/")) or name not in previous
+                            or not original.is_relative_to(destination) or not target.is_relative_to(stage)
+                            or sha(original) != manifest["files"][name]):
+                        raise RuntimeError("Moteur local incompatible.")
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    try:
+                        os.link(original, target)
+                    except OSError:
+                        shutil.copy2(original, target)
+                names.extend(sorted(reused))
                 if len(set(names)) != len(names) or set(names) != set(manifest["files"]):
                     raise RuntimeError("Manifeste d’installation incohérent.")
                 if shutil.disk_usage(work).free < sum(entry.file_size for entry in entries) + 256 * 2**20:

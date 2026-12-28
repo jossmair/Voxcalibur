@@ -56,3 +56,21 @@ def test_update_digest_and_asset(tmp_path, monkeypatch):
         updates.stage(updates.select_asset(release, True), lambda _: None)
     assert len(list(tmp_path.iterdir())) == 1
     client.close()
+
+
+def test_light_portable_checks_and_reuses_engine(tmp_path):
+    import json
+    from app.services import updates
+    model = tmp_path / "models/model.gguf"
+    model.parent.mkdir()
+    model.write_bytes(b"unchanged")
+    with zipfile.ZipFile(tmp_path / "patch.zip", "w") as archive:
+        archive.writestr("app/Voxcalibur.exe", b"fixture")
+        archive.writestr("reuse.json", json.dumps({"models/model.gguf": updates.file_hash(model)}))
+    with zipfile.ZipFile(tmp_path / "patch.zip") as archive:
+        exe = updates.unpack_patch(archive, tmp_path / "new", False, tmp_path)
+        assert exe.read_bytes() == b"fixture"
+        assert model.samefile(exe.parent / "models/model.gguf")
+        model.unlink()
+        with pytest.raises(updates.EngineMismatch):
+            updates.unpack_patch(archive, tmp_path / "missing", False, tmp_path)

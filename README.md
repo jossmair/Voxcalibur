@@ -6,13 +6,13 @@
 
 Dictez dans un document, un mail ou un champ de texte. **Voxcalibur transcrit votre voix sur votre PC et insère le texte au curseur.** Aucun compte n’est nécessaire.
 
-<img src="docs/media/platform.svg" width="800" alt="Windows 10 et 11 x64 · Hors ligne · Moteur inclus · Version 1.4.6">
+<img src="docs/media/platform.svg" width="800" alt="Windows 10 et 11 x64 · Hors ligne · Moteur inclus · Version 1.4.7">
 
 <br>
 
-<a href="https://github.com/jossmair/Voxcalibur/releases/download/v1.4.6/Voxcalibur-1.4.6-Installation.zip"><img src="docs/media/download-installer.svg" width="340" alt="Télécharger Voxcalibur 1.4.6 — Version installable"></a> <a href="https://github.com/jossmair/Voxcalibur/releases/download/v1.4.6/Voxcalibur-1.4.6-Portable.zip"><img src="docs/media/download-portable.svg" width="340" alt="Télécharger Voxcalibur 1.4.6 — Version portable"></a>
+<a href="https://github.com/jossmair/Voxcalibur/releases/download/v1.4.7/Voxcalibur-1.4.7-Installation.zip"><img src="docs/media/download-installer.svg" width="340" alt="Télécharger Voxcalibur 1.4.7 — Version installable"></a> <a href="https://github.com/jossmair/Voxcalibur/releases/download/v1.4.7/Voxcalibur-1.4.7-Portable.zip"><img src="docs/media/download-portable.svg" width="340" alt="Télécharger Voxcalibur 1.4.7 — Version portable"></a>
 
-[Notes de la version 1.4.6](https://github.com/jossmair/Voxcalibur/releases/tag/v1.4.6) · [Guide d’utilisation](docs/UTILISATION.md)
+[Notes de la version 1.4.7](https://github.com/jossmair/Voxcalibur/releases/tag/v1.4.7) · [Guide d’utilisation](docs/UTILISATION.md)
 
 </div>
 
@@ -52,12 +52,14 @@ Dictez dans un document, un mail ou un champ de texte. **Voxcalibur transcrit vo
 
 | Édition Windows x64 | Pour démarrer | Téléchargement |
 | :-- | :-- | :-- |
-| **Installable** | Décompressez l’archive, laissez les quatre fichiers ensemble et lancez `Installer-Voxcalibur.exe`. | [Télécharger le ZIP](https://github.com/jossmair/Voxcalibur/releases/download/v1.4.6/Voxcalibur-1.4.6-Installation.zip) |
-| **Portable** | Décompressez l’archive et lancez `Voxcalibur.exe` en laissant les dossiers fournis à côté. | [Télécharger le ZIP](https://github.com/jossmair/Voxcalibur/releases/download/v1.4.6/Voxcalibur-1.4.6-Portable.zip) |
+| **Installable** | Décompressez l’archive, laissez les quatre fichiers ensemble et lancez `Installer-Voxcalibur.exe`. | [Télécharger le ZIP](https://github.com/jossmair/Voxcalibur/releases/download/v1.4.7/Voxcalibur-1.4.7-Installation.zip) |
+| **Portable** | Décompressez l’archive et lancez `Voxcalibur.exe` en laissant les dossiers fournis à côté. | [Télécharger le ZIP](https://github.com/jossmair/Voxcalibur/releases/download/v1.4.7/Voxcalibur-1.4.7-Portable.zip) |
 
 Les deux éditions incluent le moteur de reconnaissance et ses modèles : **aucun téléchargement supplémentaire pour dicter hors ligne**. Windows 10 ou 11 en 64 bits et un microphone autorisé sont nécessaires. 16 Go de RAM sont conseillés. Ni Python ni Ergonatus ne sont nécessaires pour utiliser ces éditions.
 
-[Empreintes SHA-256](https://github.com/jossmair/Voxcalibur/releases/download/v1.4.6/SHA256SUMS.txt) · [Guide d’utilisation](docs/UTILISATION.md) · [Guide de développement](docs/DEVELOPPEMENT.md)
+Depuis la version 1.4.7, la fenêtre À propos privilégie une mise à jour légère lorsque les modèles locaux correspondent au nouveau moteur. Sinon, elle propose le téléchargement complet. La mise à jour requiert une connexion ; la dictée reste hors ligne.
+
+[Empreintes SHA-256](https://github.com/jossmair/Voxcalibur/releases/download/v1.4.7/SHA256SUMS.txt) · [Guide d’utilisation](docs/UTILISATION.md) · [Guide de développement](docs/DEVELOPPEMENT.md)
 
 ### Licences
 

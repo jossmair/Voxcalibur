@@ -22,8 +22,19 @@ class UpdateJob(QThread):
     def run(self):
         try:
             self.result = updates.stage(self.update, self.progress.emit) if self.update else updates.check()
-        except BufferError:
+        except updates.EngineMismatch:
+            try:
+                self.result = updates.check(full=True)
+                self.error = "Moteur différent. Version complète requise."
+            except Exception:
+                self.error = "Échec de la mise à jour. Réessayez."
+        except BufferError as error:
             self.error = "Espace disque insuffisant."
+            self.space = str(error)
+        except updates.httpx.HTTPError:
+            self.error = "Connexion à GitHub impossible."
+        except ValueError:
+            self.error = "Archive non vérifiée. Installation annulée."
         except Exception:
             self.error = "Échec de la mise à jour. Réessayez."
 
@@ -157,18 +168,29 @@ class AboutDialog(QDialog):
     def finished_update(self):
         self.action.setEnabled(True)
         if self.job.error:
-            self.status.setText(self.t(self.job.error))
+            message = self.t(self.job.error)
+            if self.job.result:
+                self.update_info = self.job.result
+                message += f" · {self.update_info[-1]/1e6:.0f} Mo"
+            if hasattr(self.job, "space"):
+                message += " " + self.job.space
+            self.status.setText(message)
             if updates.is_packaged():
                 os.startfile(updates.STORE)
             return
         if not self.update_info:
             self.update_info = self.job.result
             if self.update_info:
-                self.status.setText(self.update_info[0])
+                details = self.update_info[0]
+                if len(self.update_info) > 1:
+                    kind = "Mise à jour légère" if self.update_info[1].endswith("-Update") else "Version complète"
+                    details += f" · {self.t(kind)} · {self.update_info[-1]/1e6:.0f} Mo"
+                self.status.setText(details)
                 self.action.install = True
                 self.action.setText(self.t("Installer la mise à jour"))
             else:
-                self.status.setText(self.t("Voxcalibur est à jour."))
+                channel = "Microsoft Store" if updates.is_packaged() else "GitHub"
+                self.status.setText(f"{channel} · {self.t('Voxcalibur est à jour.')}")
             return
         target = self.job.result
         if not target:

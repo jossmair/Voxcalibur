@@ -395,3 +395,28 @@ def test_initial_journal_failure_leaves_no_stale_transaction(update_fixture, mon
         fixture.module.install(fixture.destination)
     assert_old_version(fixture)
     assert not fixture.work.exists()
+
+
+def test_light_upgrade_uses_installed_model_and_preserves_receipt(update_fixture):
+    from app.services.updates import unpack_patch
+    from scripts.package_release import make_patch
+    f = update_fixture
+    root = f.manifest_path.parent
+    engine = f.destination / "models/test.gguf"
+    engine.parent.mkdir()
+    engine.write_bytes(b"engine")
+    record = json.loads((f.destination / "installation.json").read_text())
+    record["files"].append("models/test.gguf")
+    (f.destination / "installation.json").write_text(json.dumps(record))
+    f.manifest["files"]["models/test.gguf"] = hashlib.sha256(b"engine").hexdigest()
+    f.manifest_path.write_text(json.dumps(f.manifest))
+    (root / "Installer-Voxcalibur.exe").write_bytes(b"installer")
+    patch = root / "update.zip"
+    make_patch(root, patch)
+    with zipfile.ZipFile(patch) as archive:
+        assert "app/models/test.gguf" not in archive.namelist()
+        unpack_patch(archive, root, True, f.destination)
+    f.module.install(f.destination)
+    assert engine.read_bytes() == b"engine"
+    assert "models/test.gguf" in json.loads((f.destination / "installation.json").read_text())["files"]
+    assert (f.destination / "personal.txt").read_bytes() == b"keep personal fixture"

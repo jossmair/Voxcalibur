@@ -6,7 +6,7 @@ if (-not $version) { throw "Version de l'application introuvable." }
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw "Installez GitHub CLI depuis https://cli.github.com puis exécutez gh auth login." }
 gh auth status
 if ($LASTEXITCODE) { throw "Connectez GitHub CLI avec gh auth login." }
-$assets = @("dist/Voxcalibur-$version-Portable.zip", "dist/Voxcalibur-$version-Installation.zip", "dist/Voxcalibur-$version-Sources.zip", "dist/SHA256SUMS.txt")
+$assets = @("dist/Voxcalibur-$version-Portable.zip", "dist/Voxcalibur-$version-Installation.zip", "dist/Voxcalibur-$version-Sources.zip", "dist/Voxcalibur-$version-Update.zip", "dist/SHA256SUMS.txt")
 foreach ($asset in $assets) { if (-not (Test-Path -LiteralPath $asset)) { throw "Distribution absente : $asset" } }
 gh repo view $Repository --json name *> $null
 if ($LASTEXITCODE) {

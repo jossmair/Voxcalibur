@@ -443,6 +443,11 @@ def main():
             subprocess.Popen([sys.executable, "--show"])
             return 1
         try:
+            from app.services.updates import retarget_shortcuts
+            retarget_shortcuts(sys.executable, next_version)
+        except Exception as error:
+            controller.diagnostic.error("update_shortcuts", error)
+        try:
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER, autostart.RUN_KEY, 0,
                                 winreg.KEY_QUERY_VALUE | winreg.KEY_SET_VALUE) as run:
                 if winreg.QueryValueEx(run, autostart.VALUE)[0] == autostart.command():
